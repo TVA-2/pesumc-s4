@@ -1,0 +1,89 @@
+/**
+ * SCENE SCHEDULE
+ * ==============
+ * Turns the durations in the config into exact positions on the master timeline.
+ * This file contains no animation; it only does the arithmetic, so the timeline
+ * builder, the navigation and the scroll track all agree on where things are.
+ *
+ * Positions are in "screens of scrolling" (see the note at the top of the config).
+ *
+ *   0 ──────── opening exit ───────▶ openingEnd
+ *              night sky ───────────────────────▶ nightEnd   (= "who" at rest)
+ *                        environment reveal ────▶
+ *   then for every later section:  hold ─▶ transition ─▶ (section at rest)
+ */
+import {
+  NIGHT,
+  OPENING,
+  SECTION_ORDER,
+  SECTION_TRANSITION,
+  type SectionId,
+} from "@/config/experience.config";
+
+export type SceneId = "opening" | SectionId;
+
+export type SectionSlot = {
+  id: SectionId;
+  /** When this section starts arriving. */
+  enterStart: number;
+  /** When this section is fully on screen and at rest. */
+  restAt: number;
+  enterFrom: { x: number; y: number };
+};
+
+export type SceneSchedule = {
+  openingEnd: number;
+  nightEnd: number;
+  environmentRevealStart: number;
+  sections: SectionSlot[];
+  /** Total length of the timeline. */
+  total: number;
+};
+
+export function computeSceneSchedule(): SceneSchedule {
+  const openingEnd = OPENING.exit.duration;
+  const nightEnd = openingEnd + NIGHT.duration;
+  const environmentRevealStart = nightEnd - Math.min(NIGHT.environmentRevealDuration, NIGHT.duration);
+
+  const sections: SectionSlot[] = [];
+  let cursor = nightEnd;
+
+  SECTION_ORDER.forEach((section, index) => {
+    if (index === 0) {
+      // The first section is revealed by the night sky.
+      sections.push({
+        id: section.id,
+        enterStart: environmentRevealStart,
+        restAt: nightEnd,
+        enterFrom: section.enterFrom,
+      });
+      return;
+    }
+    const enterStart = cursor + SECTION_TRANSITION.holdDuration;
+    const restAt = enterStart + SECTION_TRANSITION.duration;
+    sections.push({ id: section.id, enterStart, restAt, enterFrom: section.enterFrom });
+    cursor = restAt;
+  });
+
+  // A final hold so the last section is not cut off at the very end of the page.
+  const total = cursor + SECTION_TRANSITION.holdDuration;
+  return { openingEnd, nightEnd, environmentRevealStart, sections, total };
+}
+
+/**
+ * Which scene is "current" at a given timeline position. A section becomes
+ * current halfway through its arrival.
+ */
+export function sceneAtTime(schedule: SceneSchedule, time: number): SceneId {
+  let current: SceneId = "opening";
+  for (const slot of schedule.sections) {
+    const halfway = (slot.enterStart + slot.restAt) / 2;
+    if (time >= halfway) current = slot.id;
+  }
+  return current;
+}
+
+/** Timeline position where a section sits at rest. Used by the navigation menu. */
+export function restTimeOf(schedule: SceneSchedule, id: SectionId): number {
+  return schedule.sections.find((slot) => slot.id === id)?.restAt ?? 0;
+}

@@ -1,0 +1,513 @@
+/*
+ * EXPERIENCE STYLES
+ * =================
+ * Layout and appearance of the stage and its layers. No motion lives here
+ * (that is buildMasterTimeline.ts), only where things sit and what they look like.
+ * Colours and fonts are tokens defined in src/styles.css; change them there.
+ *
+ * Sections: fonts, page, stage, opening, night sky, panels, section content,
+ * navigation, persistent IP, scroll indicator, loader.
+ */
+
+/* ---------- Fonts (the same files the current site uses) ---------- */
+@font-face {
+  font-family: "Minecraft";
+  src: url("/fonts/Minecraft.ttf") format("truetype");
+  font-weight: 100 900;
+  font-display: swap;
+}
+/* Minercraftory by GrandChaos9000, CC BY-SA 3.0. Used only for the opening title. */
+@font-face {
+  font-family: "Minercraftory";
+  src: url("/fonts/Minercraftory.woff") format("woff");
+  font-weight: 400;
+  font-display: swap;
+}
+
+/* ---------- Page ---------- */
+html {
+  /* The white dot replaces the browser scrollbar. */
+  scrollbar-width: none;
+}
+html::-webkit-scrollbar {
+  display: none;
+}
+body {
+  font-family: var(--font-body);
+  overflow-x: hidden;
+}
+
+/* ---------- Stage: fixed to the screen, holds every scene ---------- */
+.stage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: var(--sky-top);
+}
+.scroll-track {
+  width: 1px;
+  pointer-events: none;
+}
+.jump-veil {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  background: var(--sky-top);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+/* ---------- Opening ---------- */
+.opening {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.opening__background {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  will-change: transform, opacity;
+}
+.opening__image {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  will-change: transform;
+}
+/* Darkens the photo slightly so the grey title stays readable. */
+.opening__shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--shade-soft), var(--shade-strong));
+}
+.opening__camera {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.opening__plane {
+  position: absolute;
+  left: 0;
+  right: 0;
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d; /* lets the title move in the plane's own 3D space */
+}
+.opening__title {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(2rem, 9.5vw, 10rem);
+  line-height: 1.02;
+  text-align: center;
+  color: var(--title-grey);
+  /* Hard offset shadow, the way Minecraft draws its text. */
+  text-shadow: 0.045em 0.045em 0 var(--title-shadow);
+  will-change: transform, opacity;
+}
+
+/* ---------- Night sky ---------- */
+.night {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  background: linear-gradient(180deg, var(--sky-top) 0%, var(--sky-bottom) 100%);
+}
+.night__starfield {
+  position: absolute;
+  inset: 0;
+}
+.night__layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  will-change: transform;
+}
+.night__star {
+  position: absolute;
+  display: block;
+  background: var(--star);
+}
+
+/* ---------- Section panels ---------- */
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: flex;
+  background: var(--surface-1);
+  color: var(--foreground);
+  will-change: transform;
+}
+.panel:nth-of-type(even) {
+  background: var(--surface-2);
+}
+.panel__background {
+  position: absolute;
+  inset: 0;
+}
+.panel__background img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.panel__background::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, var(--shade-soft) 0%, var(--shade-strong) 100%);
+}
+.panel__content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: clamp(1rem, 2.5vh, 2rem);
+  width: 100%;
+  /* Left padding clears the command block, right padding clears the server IP. */
+  padding: clamp(4.5rem, 10vh, 7rem) clamp(3.75rem, 7vw, 8rem) clamp(2.5rem, 8vh, 6rem) clamp(4.75rem, 9vw, 10rem);
+}
+.panel__heading {
+  font-family: var(--font-pixel);
+  font-size: clamp(2.25rem, 8.5vw, 8rem);
+  line-height: 0.95;
+  text-transform: uppercase;
+  color: var(--foreground);
+}
+.panel__lead {
+  max-width: 44rem;
+  font-size: clamp(0.95rem, 1.35vw, 1.25rem);
+  line-height: 1.6;
+  color: var(--muted-foreground);
+}
+
+/*
+ * "Who are we?" is transparent: only its image shows. The image starts above
+ * the panel by --soft-edge and fades in over that distance (the mask), so the
+ * stars dissolve into the landscape instead of meeting a hard line.
+ */
+.panel--who {
+  background: transparent;
+}
+.panel--who .panel__background {
+  top: calc(-1 * var(--soft-edge));
+  mask-image: linear-gradient(to bottom, transparent 0, black var(--soft-edge));
+}
+.panel--who .panel__background::after {
+  background: linear-gradient(180deg, var(--shade-tint) 0%, var(--shade-strong) 100%);
+}
+
+/* ---------- Section content ---------- */
+.copyable-ip {
+  font-family: var(--font-pixel);
+  color: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-color: transparent;
+  text-underline-offset: 0.3em;
+  transition: text-decoration-color 0.2s;
+}
+.copyable-ip:hover,
+.copyable-ip:focus-visible {
+  text-decoration-color: currentColor;
+}
+
+.fact-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.25rem, 4vw, 4rem);
+}
+.fact-row dt {
+  font-size: 0.7rem;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
+}
+.fact-row__value {
+  font-family: var(--font-pixel);
+  font-size: clamp(1.25rem, 2.4vw, 2.25rem);
+  color: var(--foreground);
+  text-underline-offset: 0.3em;
+}
+a.fact-row__value:hover,
+a.fact-row__value:focus-visible {
+  text-decoration: underline;
+}
+
+.feature-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.5rem, 1.6vh, 1.5rem) clamp(1rem, 3vw, 3rem);
+}
+.feature-list h3 {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.95rem, 1.6vw, 1.5rem);
+  color: var(--foreground);
+}
+.feature-list p {
+  display: none;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  line-height: 1.5;
+  color: var(--muted-foreground);
+}
+
+.world-strip {
+  display: flex;
+  gap: 1rem;
+  overflow-x: auto;
+  scrollbar-width: none;
+  /* Let the strip run to the screen edge on the right. */
+  margin-right: calc(-1 * clamp(3.75rem, 7vw, 8rem));
+  padding-right: clamp(3.75rem, 7vw, 8rem);
+}
+.world-strip li {
+  flex: 0 0 min(72vw, 34rem);
+}
+.world-strip img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.world-strip figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.8rem;
+  color: var(--muted-foreground);
+}
+
+.join-steps {
+  display: grid;
+  gap: clamp(0.5rem, 1.6vh, 1.25rem) 3rem;
+}
+.join-steps li {
+  display: grid;
+  grid-template-columns: 3.25rem minmax(0, 1fr);
+  align-items: baseline;
+}
+.join-steps__number {
+  font-family: var(--font-pixel);
+  font-size: clamp(1.1rem, 2vw, 1.75rem);
+  color: var(--muted-foreground);
+}
+.join-steps h3 {
+  font-family: var(--font-pixel);
+  font-size: clamp(1rem, 1.7vw, 1.5rem);
+}
+.join-steps p {
+  font-size: 0.85rem;
+  color: var(--muted-foreground);
+}
+
+.creator-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(0.75rem, 2vh, 1.75rem) 1.5rem;
+}
+.creator-grid li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 0.75rem;
+}
+.creator-grid img {
+  width: clamp(2.5rem, 5vw, 4.5rem);
+  height: clamp(2.5rem, 5vw, 4.5rem);
+  object-fit: cover;
+}
+.creator-grid h3 {
+  font-family: var(--font-pixel);
+  font-size: clamp(0.9rem, 1.4vw, 1.25rem);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.creator-grid p {
+  font-size: 0.75rem;
+  color: var(--muted-foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: clamp(1.25rem, 4vw, 4rem);
+}
+.link-row a {
+  font-family: var(--font-pixel);
+  font-size: clamp(1.25rem, 2.4vw, 2.25rem);
+  text-underline-offset: 0.3em;
+}
+.link-row a:hover,
+.link-row a:focus-visible {
+  text-decoration: underline;
+}
+
+.panel a:focus-visible,
+.panel button:focus-visible,
+.site-nav button:focus-visible,
+.persistent-ip button:focus-visible {
+  outline: 2px solid var(--foreground);
+  outline-offset: 4px;
+}
+
+/* Wider screens: more columns and the supporting text appears. */
+@media (min-width: 768px) {
+  .feature-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .feature-list p {
+    display: block;
+  }
+  .join-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .creator-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* ---------- Navigation ---------- */
+.site-nav {
+  position: fixed;
+  left: 0.75rem;
+  top: 50%;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  transform: translateY(-50%);
+}
+.site-nav__trigger {
+  flex: none;
+  padding: 0;
+  cursor: pointer;
+  transition: transform 0.25s ease;
+}
+.site-nav__trigger img {
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated; /* keeps the pixel-art icon crisp */
+}
+.site-nav__trigger:hover,
+.site-nav__trigger[aria-expanded="true"] {
+  transform: rotate(90deg);
+}
+.site-nav__camera {
+  perspective: 700px; /* gives the unfolding list its 3D depth */
+}
+.site-nav__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.75rem 1.25rem 0.75rem 0.9rem;
+  background: var(--menu-surface);
+  backdrop-filter: blur(8px);
+  transform-origin: left center; /* the hinge of the fold */
+  visibility: hidden; /* shown by the unfold animation */
+}
+.site-nav__link {
+  display: block;
+  padding: 0.35rem 0;
+  font-family: var(--font-pixel);
+  font-size: 1rem;
+  white-space: nowrap;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.site-nav__link:hover,
+.site-nav__link:focus-visible,
+.site-nav__link[aria-current="true"] {
+  color: var(--foreground);
+}
+
+/* ---------- Persistent server IP ---------- */
+.persistent-ip {
+  position: fixed;
+  z-index: 55;
+  transform: translateY(-50%);
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.5s ease,
+    visibility 0.5s;
+}
+.persistent-ip[data-visible="true"] {
+  opacity: 1;
+  visibility: visible;
+}
+.persistent-ip__button {
+  writing-mode: vertical-rl; /* reads top to bottom along the edge */
+  font-size: 0.95rem;
+  letter-spacing: 0.08em;
+  color: var(--foreground);
+}
+
+/* ---------- Scroll indicator ---------- */
+.scroll-rail {
+  position: fixed;
+  top: 50%;
+  z-index: 55;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.scroll-rail__dot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 50%;
+  background: var(--indicator);
+}
+
+/* ---------- Loader (colours copied from the current site) ---------- */
+.loader-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  transition-property: opacity;
+  transition-timing-function: linear;
+}
+.loader-layer[data-leaving="true"] {
+  opacity: 0;
+}
+.loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.25rem;
+  height: 100%;
+  padding: 1.5rem;
+  background-color: var(--loader-surface);
+  background-repeat: repeat;
+  image-rendering: pixelated;
+  user-select: none;
+}
+.loader__text {
+  font-family: var(--font-pixel);
+  font-size: 0.875rem;
+  text-align: center;
+  color: var(--loader-text);
+  filter: drop-shadow(2px 2px 0 var(--loader-shadow));
+}
+.loader__map {
+  width: min(45vw, 210px);
+  height: min(45vw, 210px);
+  padding: 2px;
+  border: 2px solid var(--loader-border);
+  background: var(--loader-map);
+  box-shadow:
+    0 0 0 2px var(--loader-ring),
+    0 16px 40px var(--loader-ring);
+}

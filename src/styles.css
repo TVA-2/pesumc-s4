@@ -8,6 +8,7 @@
 @import "tailwindcss" source(none);
 @source "../src";
 @import "tw-animate-css";
+@import "./styles/experience.css";
 
 @custom-variant dark (&:is(.dark *));
 
@@ -30,6 +31,7 @@
  */
 
 @theme inline {
+  --font-sans: var(--font-body);
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -73,9 +75,46 @@
 }
 
 :root {
+  color-scheme: dark;
+
+  /* ---- Site tokens: change colours and fonts here ---- */
+  /* Fonts. Body = Poppins and headings = Minecraft, as on the current site. */
+  --font-body: "Poppins", system-ui, sans-serif;
+  --font-pixel: "Minecraft", "VT323", monospace;
+  /* Opening title only. Swap this one line to try another typeface. */
+  --font-title: "Minercraftory", "Minecraft", monospace;
+
+  /* Opening title: traditional Minecraft grey with its darker text shadow. */
+  --title-grey: oklch(0.83 0 0);
+  --title-shadow: oklch(0.37 0 0);
+
+  /* Night sky: deep blue to dark navy. Stars are plain white. */
+  --sky-top: oklch(0.1 0.03 262);
+  --sky-bottom: oklch(0.2 0.075 260);
+  --star: oklch(1 0 0);
+
+  /* Dark overlays that keep text readable over photos. */
+  --shade-soft: oklch(0.1 0.03 262 / 15%);
+  --shade-strong: oklch(0.1 0.03 262 / 72%);
+  --shade-tint: oklch(0.14 0.05 262 / 45%);
+
+  /* Plain backgrounds of the placeholder sections. */
+  --surface-1: oklch(0.14 0.04 262);
+  --surface-2: oklch(0.17 0.045 260);
+  --menu-surface: oklch(0.1 0.03 262 / 70%);
+  --indicator: oklch(1 0 0);
+
+  /* Loading screen (copied from the current site). */
+  --loader-surface: oklch(0.218 0 0);
+  --loader-text: oklch(0.872 0 0);
+  --loader-shadow: oklch(0 0 0 / 90%);
+  --loader-border: oklch(0.321 0 0);
+  --loader-map: oklch(0 0 0);
+  --loader-ring: oklch(0 0 0 / 55%);
+
   --radius: 0.625rem;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
+  --background: oklch(0.13 0.035 262);
+  --foreground: oklch(0.97 0.004 250);
   --card: oklch(1 0 0);
   --card-foreground: oklch(0.129 0.042 264.695);
   --popover: oklch(1 0 0);
@@ -85,7 +124,7 @@
   --secondary: oklch(0.968 0.007 247.896);
   --secondary-foreground: oklch(0.208 0.042 265.755);
   --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
+  --muted-foreground: oklch(0.8 0.02 255);
   --accent: oklch(0.968 0.007 247.896);
   --accent-foreground: oklch(0.208 0.042 265.755);
   --destructive: oklch(0.577 0.245 27.325);
