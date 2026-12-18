@@ -139,14 +139,45 @@ body {
 }
 
 /* ---------- Section panels ---------- */
+/*
+ * Each panel is one screen PLUS a soft edge on its leading side(s):
+ *   --feather-x  extra width on the left  (every panel arrives from the right)
+ *   --feather-y  extra height on the top  (only panels arriving from the bottom-right)
+ * and spare background on the far side(s), --overscan-x / --overscan-y, which
+ * slides into view when the panel moves away. All four are set per panel by SectionPanel.tsx from the config. The mask fades
+ * that extra strip from see-through to solid, so an arriving panel dissolves
+ * into whatever is underneath and no page boundary shows. The padding pushes
+ * the content back so it still sits exactly on the screen.
+ */
 .panel {
   position: absolute;
-  inset: 0;
+  top: calc(-1 * var(--feather-y, 0px));
+  left: calc(-1 * var(--feather-x, 0px));
+  right: calc(-1 * var(--overscan-x, 0px));
+  bottom: calc(-1 * var(--overscan-y, 0px));
   z-index: 3;
   display: flex;
+  padding: var(--feather-y, 0px) var(--overscan-x, 0px) var(--overscan-y, 0px) var(--feather-x, 0px);
   background: var(--surface-1);
   color: var(--foreground);
   will-change: transform;
+  /* Two fades (left edge, top edge) multiplied together, which also softens the corner. */
+  mask-image:
+    linear-gradient(
+      to right,
+      transparent 0,
+      rgb(0 0 0 / 0.08) calc(var(--feather-x, 0px) * 0.3),
+      rgb(0 0 0 / 0.5) calc(var(--feather-x, 0px) * 0.65),
+      black var(--feather-x, 0px)
+    ),
+    linear-gradient(
+      to bottom,
+      transparent 0,
+      rgb(0 0 0 / 0.08) calc(var(--feather-y, 0px) * 0.3),
+      rgb(0 0 0 / 0.5) calc(var(--feather-y, 0px) * 0.65),
+      black var(--feather-y, 0px)
+    );
+  mask-composite: intersect;
 }
 .panel:nth-of-type(even) {
   background: var(--surface-2);
@@ -190,17 +221,9 @@ body {
   color: var(--muted-foreground);
 }
 
-/*
- * "Who are we?" is transparent: only its image shows. The image starts above
- * the panel by --soft-edge and fades in over that distance (the mask), so the
- * stars dissolve into the landscape instead of meeting a hard line.
- */
+/* "Who are we?" is transparent: only its image shows, so the stars dissolve straight into the landscape. */
 .panel--who {
   background: transparent;
-}
-.panel--who .panel__background {
-  top: calc(-1 * var(--soft-edge));
-  mask-image: linear-gradient(to bottom, transparent 0, black var(--soft-edge));
 }
 .panel--who .panel__background::after {
   background: linear-gradient(180deg, var(--shade-tint) 0%, var(--shade-strong) 100%);

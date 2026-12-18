@@ -24,6 +24,7 @@ import {
   OPENING,
   SECTION_TRANSITION,
 } from "@/config/experience.config";
+import { panelGeometry, panelStartPercent, screensToXPercent, screensToYPercent } from "./panelGeometry";
 import type { SceneSchedule } from "./sceneSchedule";
 
 type BuildOptions = {
@@ -46,7 +47,11 @@ export function buildMasterTimeline({ stage, schedule, reducedMotion }: BuildOpt
   addNightSky(timeline, find, schedule, reducedMotion);
   addEnvironmentReveal(timeline, find, schedule, reducedMotion);
   addSectionTransitions(timeline, find, schedule, reducedMotion);
-  addScrollIndicator(timeline, find, schedule);
+  addScrollIndicator(timeline, schedule);
+
+  // Make sure the timeline is exactly as long as the schedule says, so the
+  // scroll position and the menu jumps line up with the sections.
+  timeline.set({}, {}, schedule.total);
 
   return timeline;
 }
@@ -108,9 +113,9 @@ function addNightSky(timeline: gsap.core.Timeline, find: Find, schedule: SceneSc
 }
 
 /**
- * ENVIRONMENT REVEAL — the first environment rises from below while the stars
- * fade. Its top edge is a soft gradient (CSS mask in experience.css), so the
- * sky appears to turn into the landscape instead of being covered by a hard line.
+ * FIRST SECTION — it arrives out of the night sky from the direction given by
+ * its `enterFrom`, while the stars fade. Its leading edges are soft (a CSS mask
+ * in experience.css), so the sky turns into the landscape with no hard line.
  */
 function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
   const first = schedule.sections[0];
@@ -119,16 +124,16 @@ function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule
   const content = find(`section-content-${first.id}`);
   const stars = find("starfield");
   const duration = first.restAt - first.enterStart;
+  const start = panelStartPercent(panelGeometry(first.id));
 
   if (reducedMotion) {
     gsap.set(panel, { autoAlpha: 0 });
     timeline.to(panel, { autoAlpha: 1, duration }, first.enterStart);
   } else {
-    // Start one screen below, plus the height of the soft edge, so no part of it shows early.
-    // (The panel is exactly one screen tall, so 1% of its height = 1vh.)
-    gsap.set(panel, { yPercent: 100 + NIGHT.environmentSoftEdgeVh, autoAlpha: 0 });
+    // Start far enough away that the soft edge is off screen too (see panelGeometry.ts).
+    gsap.set(panel, { ...start, autoAlpha: 0 });
     timeline.set(panel, { autoAlpha: 1 }, first.enterStart);
-    timeline.to(panel, { yPercent: 0, duration, ease: "power1.out" }, first.enterStart);
+    timeline.to(panel, { xPercent: 0, yPercent: 0, duration, ease: "power1.out" }, first.enterStart);
   }
   timeline.to(stars, { autoAlpha: 0, duration }, first.enterStart);
 
@@ -139,33 +144,44 @@ function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule
 
 /**
  * SECTION TRANSITIONS — the arriving section starts off-screen in the direction
- * given by `enterFrom` and slides to the centre. The leaving section slides the
- * opposite way, more slowly (`exitParallax`), and is covered by the new one.
- * xPercent/yPercent are percentages of the element's own size; each panel fills
- * the screen, so 100 = one full screen away.
+ * given by `enterFrom` (right, or bottom-right) and slides to the centre. The
+ * leaving section slides the opposite way, more slowly (`exitParallax`), and is
+ * covered by the new one.
+ *
+ * NO VISIBLE PAGE BOUNDARY: every panel is drawn larger than the screen by a
+ * soft edge on its leading side(s). A CSS mask fades that edge from see-through
+ * to solid, so the arriving section dissolves into the leaving one. The leaving
+ * section's text fades out early so two texts never overlap inside that edge.
+ *
+ * xPercent/yPercent are percentages of the element's own size, and panels are
+ * larger than the screen, so panelGeometry.ts converts "screens" into percent.
  */
 function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
-  const { exitParallax, contentDriftPercent, ease } = SECTION_TRANSITION;
+  const { exitParallax, contentDriftPercent, leavingTextFadePortion, ease } = SECTION_TRANSITION;
 
   schedule.sections.forEach((slot, index) => {
-    if (index === 0) return; // handled by the environment reveal
+    if (index === 0) return; // handled by addEnvironmentReveal
     const previous = schedule.sections[index - 1];
     if (!previous) return;
 
     const arriving = find(`section-${slot.id}`);
     const arrivingContent = find(`section-content-${slot.id}`);
     const leaving = find(`section-${previous.id}`);
+    const leavingContent = find(`section-content-${previous.id}`);
     const duration = slot.restAt - slot.enterStart;
     const { x, y } = slot.enterFrom;
+    const arrivingGeometry = panelGeometry(slot.id);
+    const leavingGeometry = panelGeometry(previous.id);
 
     if (reducedMotion) {
       gsap.set(arriving, { autoAlpha: 0 });
       timeline.to(arriving, { autoAlpha: 1, duration }, slot.enterStart);
+      timeline.set(leaving, { autoAlpha: 0 }, slot.restAt);
       return;
     }
 
     // Start position: off-screen and hidden until its turn comes.
-    gsap.set(arriving, { xPercent: x * 100, yPercent: y * 100, autoAlpha: 0 });
+    gsap.set(arriving, { ...panelStartPercent(arrivingGeometry), autoAlpha: 0 });
     timeline.set(arriving, { autoAlpha: 1 }, slot.enterStart);
     timeline.to(arriving, { xPercent: 0, yPercent: 0, duration, ease }, slot.enterStart);
 
@@ -180,18 +196,32 @@ function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedul
 
     timeline.to(
       leaving,
-      { xPercent: -x * 100 * exitParallax, yPercent: -y * 100 * exitParallax, duration, ease },
+      {
+        // Slides away by `exitParallax` screens; its overscan fills the gap it leaves.
+        xPercent: screensToXPercent(leavingGeometry, -x * exitParallax),
+        yPercent: screensToYPercent(leavingGeometry, -y * exitParallax),
+        duration,
+        ease,
+      },
       slot.enterStart,
     );
+    // Fade the old text first, so it does not show through the new section's soft edge.
+    if (leavingTextFadePortion > 0) {
+      timeline.to(leavingContent, { autoAlpha: 0, duration: duration * leavingTextFadePortion, ease: "power1.in" }, slot.enterStart);
+    }
     // Once fully covered, hide the old section so the browser stops drawing it.
     timeline.set(leaving, { autoAlpha: 0 }, slot.restAt);
   });
 }
 
-/** SCROLL INDICATOR — the dot slides down its rail across the whole timeline. */
-function addScrollIndicator(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule) {
-  const dot = find("scroll-dot")[0];
-  const rail = find("scroll-rail")[0];
+/**
+ * SCROLL INDICATOR — the dot slides down its rail across the whole timeline.
+ * The indicator sits outside the stage (it is a fixed overlay), so it is looked
+ * up in the whole page rather than with `find`.
+ */
+function addScrollIndicator(timeline: gsap.core.Timeline, schedule: SceneSchedule) {
+  const dot = document.querySelector<HTMLElement>('[data-anim="scroll-dot"]');
+  const rail = document.querySelector<HTMLElement>('[data-anim="scroll-rail"]');
   if (!dot || !rail) return;
   timeline.to(dot, { y: () => rail.clientHeight - dot.clientHeight, duration: schedule.total }, 0);
 }

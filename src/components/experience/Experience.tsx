@@ -18,7 +18,7 @@
  *   LoadingScreen             shown first, on top of everything
  */
 import { useCallback, useEffect, useRef, useState } from "react";
-import { LOADER, NIGHT, type SectionId } from "@/config/experience.config";
+import { LOADER, type SectionId } from "@/config/experience.config";
 import { ASSETS } from "@/assets";
 import { useExperience } from "@/experience/useExperience";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
@@ -68,12 +68,7 @@ export function Experience() {
 
   return (
     <>
-      <main
-        ref={stageRef}
-        className="stage"
-        // The soft edge between sky and environment is read by experience.css.
-        style={{ ["--soft-edge" as string]: `${NIGHT.environmentSoftEdgeVh}vh` }}
-      >
+      <main ref={stageRef} className="stage">
         <NightSky />
         <OpeningScene />
         <WhoSection active={activeScene === "who"} />

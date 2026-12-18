@@ -92,8 +92,6 @@ export const NIGHT = {
   duration: 1.5,
   /** The last part of the night during which the first environment rises in (screens). Must be smaller than `duration`. */
   environmentRevealDuration: 0.9,
-  /** Height of the soft edge where the stars dissolve into the environment, in % of the viewport height. */
-  environmentSoftEdgeVh: 45,
   /** On screens narrower than BREAKPOINTS.mobile, multiply every layer's star count by this. */
   mobileDensityFactor: 0.55,
   /** Change this number to get a different (but still repeatable) star arrangement. */
@@ -110,25 +108,25 @@ export const NIGHT = {
 // SECTIONS AND THEIR TRANSITIONS
 // ---------------------------------------------------------------------------
 /**
- * `enterFrom` says where a section comes FROM, as a fraction of the screen:
- *   { x: 1,  y: 0 }  slides in from the right  (horizontal)
- *   { x: -1, y: 0 }  slides in from the left   (horizontal)
- *   { x: 0,  y: 1 }  rises from below          (vertical)
- *   { x: 0.12, y: 1 } rises from below with a slight sideways drift (subtle diagonal)
+ * `enterFrom` says where a section comes FROM, as a fraction of the screen.
+ * Every section arrives from the right-hand side, in one of two ways:
+ *   { x: 1, y: 0 }  slides in from the right
+ *   { x: 1, y: 1 }  slides in from the bottom-right corner (diagonal)
+ * Keep x above 0 and y at 0 or above: the soft blended edge (see `edgeFeather`
+ * below) is drawn on the left side of a section, and on its top when y > 0.
  * The previous section moves away in the opposite direction.
  *
- * "who" is special: it is revealed by the night sky (see NIGHT above), so its
- * `enterFrom` is not used.
+ * "who" is the first section: it arrives out of the night sky while the stars fade.
  */
 export type SectionId = "who" | "features" | "world" | "join" | "creators" | "community";
 
 export const SECTION_ORDER: readonly { id: SectionId; enterFrom: { x: number; y: number } }[] = [
-  { id: "who", enterFrom: { x: 0, y: 1 } },
+  { id: "who", enterFrom: { x: 1, y: 1 } },
   { id: "features", enterFrom: { x: 1, y: 0 } },
-  { id: "world", enterFrom: { x: 0.12, y: 1 } },
-  { id: "join", enterFrom: { x: -1, y: 0 } },
-  { id: "creators", enterFrom: { x: 0, y: 1 } },
-  { id: "community", enterFrom: { x: 1, y: 0.1 } },
+  { id: "world", enterFrom: { x: 1, y: 1 } },
+  { id: "join", enterFrom: { x: 1, y: 0 } },
+  { id: "creators", enterFrom: { x: 1, y: 1 } },
+  { id: "community", enterFrom: { x: 1, y: 0 } },
 ];
 
 export const SECTION_TRANSITION = {
@@ -141,9 +139,25 @@ export const SECTION_TRANSITION = {
    * 1 = they travel together like one long strip. Lower values make the leaving
    * section lag behind and get covered, which adds depth.
    */
-  exitParallax: 0.4,
+  exitParallax: 0.3,
   /** Extra drift of a section's text relative to its background while it arrives, in % of the screen. 0 turns it off. */
   contentDriftPercent: 6,
+  /**
+   * EDGE FEATHER: how wide the soft, see-through edge of an arriving section is.
+   * The section dissolves into the one before it across this distance, so no
+   * hard page boundary is visible. Bigger = softer and more blended; 0 = hard edge.
+   */
+  edgeFeather: {
+    /** Width of the soft left edge, in % of the screen width. */
+    widthVw: 36,
+    /** Height of the soft top edge (diagonal arrivals only), in % of the screen height. */
+    heightVh: 44,
+  },
+  /**
+   * How much of a transition the leaving section's text takes to fade out (0 to 1).
+   * Stops two sections' text from showing through each other in the soft edge.
+   */
+  leavingTextFadePortion: 0.6,
   /** GSAP ease name for transitions. "none" is perfectly linear; "power2.inOut" starts and ends gently. */
   ease: "power2.inOut",
 } as const;
