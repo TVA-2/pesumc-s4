@@ -115,6 +115,8 @@ function RootShell({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <head>
+        {/* Run before hydration so the browser does not restore the previous scroll position on refresh. */}
+        <script dangerouslySetInnerHTML={{ __html: 'history.scrollRestoration = "manual";' }} />
         <HeadContent />
       </head>
       <body>

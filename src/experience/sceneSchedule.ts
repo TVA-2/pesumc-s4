@@ -7,9 +7,9 @@
  *
  * Positions are in "screens of scrolling" (see the note at the top of the config).
  *
- *   0 ──────── opening exit ───────▶ openingEnd
- *              night sky ───────────────────────▶ nightEnd   (= "who" at rest)
- *                        environment reveal ────▶
+ *   0 ── opening exit ──▶ openingEnd
+ *        night sky ───────────────────────▶ nightEnd
+ *                                           └─ environment reveal ──▶ ("who" at rest)
  *   then for every later section:  hold ─▶ transition ─▶ (section at rest)
  */
 import {
@@ -43,18 +43,20 @@ export type SceneSchedule = {
 export function computeSceneSchedule(): SceneSchedule {
   const openingEnd = OPENING.exit.duration;
   const nightEnd = openingEnd + NIGHT.duration;
-  const environmentRevealStart = nightEnd - Math.min(NIGHT.environmentRevealDuration, NIGHT.duration);
+  // The environment waits for the full night sequence, then rises vertically.
+  const environmentRevealStart = nightEnd;
+  const environmentRevealEnd = environmentRevealStart + NIGHT.environmentRevealDuration;
 
   const sections: SectionSlot[] = [];
-  let cursor = nightEnd;
+  let cursor = environmentRevealEnd;
 
   SECTION_ORDER.forEach((section, index) => {
     if (index === 0) {
-      // The first section is revealed by the night sky.
+      // The first section is revealed after the night sky has finished.
       sections.push({
         id: section.id,
         enterStart: environmentRevealStart,
-        restAt: nightEnd,
+        restAt: environmentRevealEnd,
         enterFrom: section.enterFrom,
       });
       return;

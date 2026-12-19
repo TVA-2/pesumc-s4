@@ -9,7 +9,8 @@
  *   <main class="stage">      fixed to the screen; every scene is layered inside it
  *     NightSky                bottom layer, always there
  *     OpeningScene            covers the sky until it scrolls away
- *     Who / Features / ...    section panels, slid in by the master timeline
+ *     Section backgrounds     one layer per section, below all section text
+ *     Section content         text layers, above every section background
  *   </main>
  *   <div class="scroll-track">  an empty, very tall element. It is the only thing
  *                               that actually scrolls; its height decides how long

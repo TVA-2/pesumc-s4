@@ -62,7 +62,7 @@ body {
 .opening {
   position: absolute;
   inset: 0;
-  z-index: 2;
+  z-index: 3;
   pointer-events: none;
 }
 .opening__background {
@@ -139,32 +139,42 @@ body {
 }
 
 /* ---------- Section panels ---------- */
-.panel {
+/*
+ * Backgrounds and text are separate full-screen layers. Every background sits
+ * below every text layer, so an arriving background can never cover text.
+ */
+.panel-background {
   position: absolute;
   inset: 0;
-  z-index: 3;
-  display: flex;
+  z-index: 2;
   background: var(--surface-1);
-  color: var(--foreground);
+  pointer-events: none;
   will-change: transform;
 }
-.panel:nth-of-type(even) {
+/* Keep the original alternating surface tones. */
+.panel-background--features,
+.panel-background--join,
+.panel-background--community {
   background: var(--surface-2);
 }
-.panel__background {
-  position: absolute;
-  inset: 0;
-}
-.panel__background img {
+.panel-background img {
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.panel__background::after {
+.panel-background::after {
   content: "";
   position: absolute;
   inset: 0;
   background: linear-gradient(180deg, var(--shade-soft) 0%, var(--shade-strong) 100%);
+}
+.panel {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  color: var(--foreground);
+  will-change: transform;
 }
 .panel__content {
   position: relative;
@@ -195,14 +205,12 @@ body {
  * the panel by --soft-edge and fades in over that distance (the mask), so the
  * stars dissolve into the landscape instead of meeting a hard line.
  */
-.panel--who {
+.panel-background--who {
   background: transparent;
-}
-.panel--who .panel__background {
   top: calc(-1 * var(--soft-edge));
   mask-image: linear-gradient(to bottom, transparent 0, black var(--soft-edge));
 }
-.panel--who .panel__background::after {
+.panel-background--who::after {
   background: linear-gradient(180deg, var(--shade-tint) 0%, var(--shade-strong) 100%);
 }
 

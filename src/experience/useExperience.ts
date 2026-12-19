@@ -44,6 +44,9 @@ export function useExperience({ stageRef, trackRef, locked, reducedMotion }: Opt
     const track = trackRef.current;
     if (!stage || !track) return;
 
+    // A refresh always returns to the opening scene, regardless of the previous scroll position.
+    window.scrollTo(0, 0);
+
     gsap.registerPlugin(ScrollTrigger);
     // Phone browsers resize the window when the address bar hides; ignoring that avoids jumps.
     ScrollTrigger.config({ ignoreMobileResize: true });

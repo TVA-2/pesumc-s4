@@ -90,7 +90,7 @@ export type StarLayerConfig = {
 export const NIGHT = {
   /** Screens of scrolling spent in the night sky after the opening has left. */
   duration: 1.5,
-  /** The last part of the night during which the first environment rises in (screens). Must be smaller than `duration`. */
+  /** Screens of scrolling the first environment takes to rise in, starting immediately after the night sky finishes. */
   environmentRevealDuration: 0.9,
   /** Height of the soft edge where the stars dissolve into the environment, in % of the viewport height. */
   environmentSoftEdgeVh: 45,
@@ -117,8 +117,8 @@ export const NIGHT = {
  *   { x: 0.12, y: 1 } rises from below with a slight sideways drift (subtle diagonal)
  * The previous section moves away in the opposite direction.
  *
- * "who" is special: it is revealed by the night sky (see NIGHT above), so its
- * `enterFrom` is not used.
+ * "who" is special: it rises in immediately after the night sky finishes
+ * (see NIGHT above), so its `enterFrom` is not used.
  */
 export type SectionId = "who" | "features" | "world" | "join" | "creators" | "community";
 
@@ -137,13 +137,11 @@ export const SECTION_TRANSITION = {
   /** Screens of scrolling one section-to-section transition takes. */
   duration: 1,
   /**
-   * How far the leaving section moves compared with the arriving one.
-   * 1 = they travel together like one long strip. Lower values make the leaving
-   * section lag behind and get covered, which adds depth.
+   * Screens the text waits before it starts moving with its section. The
+   * background starts immediately, so the text visibly lags behind it. Both the
+   * arriving and leaving text use this same delay.
    */
-  exitParallax: 0.4,
-  /** Extra drift of a section's text relative to its background while it arrives, in % of the screen. 0 turns it off. */
-  contentDriftPercent: 6,
+  contentLag: 0.16,
   /** GSAP ease name for transitions. "none" is perfectly linear; "power2.inOut" starts and ends gently. */
   ease: "power2.inOut",
 } as const;

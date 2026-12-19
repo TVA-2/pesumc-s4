@@ -29,7 +29,7 @@ import type { SceneSchedule } from "./sceneSchedule";
 type BuildOptions = {
   stage: HTMLElement;
   schedule: SceneSchedule;
-  /** When true, sliding is replaced by gentle cross-fades. */
+  /** When true, sections swap instantly instead of sliding. */
   reducedMotion: boolean;
 };
 
@@ -111,80 +111,117 @@ function addNightSky(timeline: gsap.core.Timeline, find: Find, schedule: SceneSc
  * ENVIRONMENT REVEAL — the first environment rises from below while the stars
  * fade. Its top edge is a soft gradient (CSS mask in experience.css), so the
  * sky appears to turn into the landscape instead of being covered by a hard line.
+ *
+ * Background and text are separate layers. The text starts later than its
+ * background, which gives it the same parallax lag as every later section.
  */
 function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
   const first = schedule.sections[0];
   if (!first) return;
-  const panel = find(`section-${first.id}`);
-  const content = find(`section-content-${first.id}`);
+  const background = find(`section-background-${first.id}`);
+  const text = find(`section-${first.id}`);
   const stars = find("starfield");
   const duration = first.restAt - first.enterStart;
+  const lag = Math.min(SECTION_TRANSITION.contentLag, duration * 0.9);
+  const textStart = first.enterStart + lag;
+  const textDuration = duration - lag;
 
   if (reducedMotion) {
-    gsap.set(panel, { autoAlpha: 0 });
-    timeline.to(panel, { autoAlpha: 1, duration }, first.enterStart);
+    // Instant visibility change: section text never fades.
+    gsap.set([...background, ...text], { autoAlpha: 0 });
+    timeline.set([...background, ...text], { autoAlpha: 1 }, first.enterStart);
   } else {
     // Start one screen below, plus the height of the soft edge, so no part of it shows early.
-    // (The panel is exactly one screen tall, so 1% of its height = 1vh.)
-    gsap.set(panel, { yPercent: 100 + NIGHT.environmentSoftEdgeVh, autoAlpha: 0 });
-    timeline.set(panel, { autoAlpha: 1 }, first.enterStart);
-    timeline.to(panel, { yPercent: 0, duration, ease: "power1.out" }, first.enterStart);
+    // The background is taller than the screen for its mask, so its vertical
+    // offset is set in pixels; the text layer is exactly one screen tall.
+    const fromVh = 100 + NIGHT.environmentSoftEdgeVh;
+    gsap.set(background, { y: () => (fromVh / 100) * window.innerHeight, autoAlpha: 0 });
+    gsap.set(text, { yPercent: fromVh, autoAlpha: 0 });
+    timeline.set(background, { autoAlpha: 1 }, first.enterStart);
+    timeline.to(background, { y: 0, duration, ease: "power1.out" }, first.enterStart);
+    timeline.set(text, { autoAlpha: 1 }, textStart);
+    timeline.to(text, { yPercent: 0, duration: textDuration, ease: "power1.out" }, textStart);
   }
   timeline.to(stars, { autoAlpha: 0, duration }, first.enterStart);
-
-  // The text arrives during the second half of the reveal.
-  gsap.set(content, { autoAlpha: 0, y: reducedMotion ? 0 : 40 });
-  timeline.to(content, { autoAlpha: 1, y: 0, duration: duration * 0.5, ease: "power2.out" }, first.enterStart + duration * 0.5);
 }
 
 /**
- * SECTION TRANSITIONS — the arriving section starts off-screen in the direction
- * given by `enterFrom` and slides to the centre. The leaving section slides the
- * opposite way, more slowly (`exitParallax`), and is covered by the new one.
- * xPercent/yPercent are percentages of the element's own size; each panel fills
- * the screen, so 100 = one full screen away.
+ * SECTION TRANSITIONS — backgrounds and text move as separate layers.
+ *
+ * Backgrounds start immediately and travel exactly one full screen, so the
+ * leaving and arriving backgrounds meet edge-to-edge with no overlap.
+ *
+ * Text waits `contentLag` before it starts moving. It travels the same full
+ * distance, so both outgoing and incoming text lag behind their backgrounds and
+ * still finish in the correct place. Text is never faded.
+ * Backgrounds use viewport pixels on Y (their heights can include a soft edge);
+ * text layers are one screen tall, so their yPercent maps 100 = one screen.
  */
 function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
-  const { exitParallax, contentDriftPercent, ease } = SECTION_TRANSITION;
+  const { contentLag, ease } = SECTION_TRANSITION;
 
   schedule.sections.forEach((slot, index) => {
     if (index === 0) return; // handled by the environment reveal
     const previous = schedule.sections[index - 1];
     if (!previous) return;
 
+    const arrivingBackground = find(`section-background-${slot.id}`);
     const arriving = find(`section-${slot.id}`);
-    const arrivingContent = find(`section-content-${slot.id}`);
+    const leavingBackground = find(`section-background-${previous.id}`);
     const leaving = find(`section-${previous.id}`);
     const duration = slot.restAt - slot.enterStart;
+    const lag = Math.min(contentLag, duration * 0.9);
+    const textStart = slot.enterStart + lag;
+    const textDuration = duration - lag;
     const { x, y } = slot.enterFrom;
 
     if (reducedMotion) {
-      gsap.set(arriving, { autoAlpha: 0 });
-      timeline.to(arriving, { autoAlpha: 1, duration }, slot.enterStart);
+      // Instant swap: no sliding and no text fades.
+      gsap.set([...arrivingBackground, ...arriving], { autoAlpha: 0 });
+      timeline.set([...arrivingBackground, ...arriving], { autoAlpha: 1 }, slot.enterStart);
+      timeline.set([...leavingBackground, ...leaving], { autoAlpha: 0 }, slot.enterStart);
       return;
     }
 
-    // Start position: off-screen and hidden until its turn comes.
+    // Start positions: off-screen and hidden until each layer's turn comes.
+    // Backgrounds move by viewport pixels on the Y axis because the "who"
+    // background is taller than the screen for its soft edge; this keeps every
+    // seam at exactly one viewport from edge to edge.
+    gsap.set(arrivingBackground, {
+      xPercent: x * 100,
+      y: () => y * window.innerHeight,
+      autoAlpha: 0,
+    });
     gsap.set(arriving, { xPercent: x * 100, yPercent: y * 100, autoAlpha: 0 });
-    timeline.set(arriving, { autoAlpha: 1 }, slot.enterStart);
-    timeline.to(arriving, { xPercent: 0, yPercent: 0, duration, ease }, slot.enterStart);
 
-    // The text drifts a little further than its background, adding depth.
-    if (contentDriftPercent > 0) {
-      timeline.from(
-        arrivingContent,
-        { xPercent: x * contentDriftPercent, yPercent: y * contentDriftPercent, duration, ease },
-        slot.enterStart,
-      );
-    }
-
+    // Backgrounds move immediately and stitch edge-to-edge.
+    timeline.set(arrivingBackground, { autoAlpha: 1 }, slot.enterStart);
     timeline.to(
-      leaving,
-      { xPercent: -x * 100 * exitParallax, yPercent: -y * 100 * exitParallax, duration, ease },
+      arrivingBackground,
+      { xPercent: 0, y: 0, duration, ease },
       slot.enterStart,
     );
-    // Once fully covered, hide the old section so the browser stops drawing it.
-    timeline.set(leaving, { autoAlpha: 0 }, slot.restAt);
+    timeline.to(
+      leavingBackground,
+      { xPercent: -x * 100, y: () => -y * window.innerHeight, duration, ease },
+      slot.enterStart,
+    );
+
+    // Text follows the same path, but starts late. No opacity animation.
+    timeline.set(arriving, { autoAlpha: 1 }, textStart);
+    timeline.to(
+      arriving,
+      { xPercent: 0, yPercent: 0, duration: textDuration, ease },
+      textStart,
+    );
+    timeline.to(
+      leaving,
+      { xPercent: -x * 100, yPercent: -y * 100, duration: textDuration, ease },
+      textStart,
+    );
+
+    // Once both layers are fully off-screen, hide them so the browser stops drawing them.
+    timeline.set([...leavingBackground, ...leaving], { autoAlpha: 0 }, slot.restAt);
   });
 }
 
