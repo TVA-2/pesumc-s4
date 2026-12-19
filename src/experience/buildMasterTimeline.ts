@@ -46,7 +46,11 @@ export function buildMasterTimeline({ stage, schedule, reducedMotion }: BuildOpt
   addNightSky(timeline, find, schedule, reducedMotion);
   addEnvironmentReveal(timeline, find, schedule, reducedMotion);
   addSectionTransitions(timeline, find, schedule, reducedMotion);
-  addScrollIndicator(timeline, find, schedule);
+  addScrollIndicator(timeline, schedule);
+
+  // Keep the timeline exactly as long as the schedule says, so scroll
+  // positions and navigation jumps always line up with the sections.
+  timeline.set({}, {}, schedule.total);
 
   return timeline;
 }
@@ -225,10 +229,14 @@ function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedul
   });
 }
 
-/** SCROLL INDICATOR — the dot slides down its rail across the whole timeline. */
-function addScrollIndicator(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule) {
-  const dot = find("scroll-dot")[0];
-  const rail = find("scroll-rail")[0];
+/**
+ * SCROLL INDICATOR — the dot slides down its rail across the whole timeline.
+ * The indicator is a fixed overlay outside the stage, so it is looked up in
+ * the document rather than with `find`.
+ */
+function addScrollIndicator(timeline: gsap.core.Timeline, schedule: SceneSchedule) {
+  const dot = document.querySelector<HTMLElement>('[data-anim="scroll-dot"]');
+  const rail = document.querySelector<HTMLElement>('[data-anim="scroll-rail"]');
   if (!dot || !rail) return;
   timeline.to(dot, { y: () => rail.clientHeight - dot.clientHeight, duration: schedule.total }, 0);
 }
