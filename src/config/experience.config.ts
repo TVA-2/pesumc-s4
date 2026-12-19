@@ -112,22 +112,23 @@ export const NIGHT = {
 /**
  * `enterFrom` says where a section comes FROM, as a fraction of the screen:
  *   { x: 1, y: 0 }  slides in from the right  (horizontal)
+ *   { x: -1, y: 0 } slides in from the left   (horizontal)
  *   { x: 0, y: 1 }  rises from below          (vertical)
+ *   { x: 0.12, y: 1 } rises from below with a slight sideways drift (subtle diagonal)
  * The previous section moves away in the opposite direction.
  *
- * All sections after "who" enter horizontally from the right, which keeps
- * their backgrounds edge-to-edge stitched with no gaps or overlap. "who" keeps
- * its vertical rise after the night sky finishes.
+ * "who" rises in immediately after the night sky finishes (see NIGHT above),
+ * so it does not use a section-to-section transition.
  */
 export type SectionId = "who" | "features" | "world" | "join" | "creators" | "community";
 
 export const SECTION_ORDER: readonly { id: SectionId; enterFrom: { x: number; y: number } }[] = [
   { id: "who", enterFrom: { x: 0, y: 1 } },
   { id: "features", enterFrom: { x: 1, y: 0 } },
-  { id: "world", enterFrom: { x: 1, y: 0 } },
-  { id: "join", enterFrom: { x: 1, y: 0 } },
-  { id: "creators", enterFrom: { x: 1, y: 0 } },
-  { id: "community", enterFrom: { x: 1, y: 0 } },
+  { id: "world", enterFrom: { x: 0.12, y: 1 } },
+  { id: "join", enterFrom: { x: -1, y: 0 } },
+  { id: "creators", enterFrom: { x: 0, y: 1 } },
+  { id: "community", enterFrom: { x: 1, y: 0.1 } },
 ];
 
 export const SECTION_TRANSITION = {
