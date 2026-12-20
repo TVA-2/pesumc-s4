@@ -1,4 +1,4 @@
-# PESU Minecraft Hub
+# PESU Minecraft S4 website
 
 A cinematic, scroll-driven one-page website for **PESU Minecraft**, the student-driven Minecraft and gaming community at PES University (Season 4 prototype).
 
