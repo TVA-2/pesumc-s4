@@ -14,6 +14,10 @@ Built with [TanStack Start](https://tanstack.com/start), React 19, TypeScript, G
 - **Opening sequence** — a slowly panning background, a tilted perspective title plane, and a separate title exit parallax.
 - **Animated night sky** — three seeded star layers with different travel distances for depth/parallax.
 - **Six animated sections** — stitched full-screen backgrounds with lagged, non-fading text layers that slide in and out.
+- **Interactive “Who are we?” section** — responsive layout with the server IP, modpack actions, an in-page “View Mod Contents” popover, and three 3D community cubes (Discord, YouTube, Instagram) with independent face textures.
+- **Physics-driven cubes** — drag or hover-proximity rotation, spring-damped return to rest, click-vs-drag detection, and a shared randomized auto-spin scheduler with acceleration and varying speeds.
+- **Copyable server IP** — the persistent bottom-right IP displays `IP 000.000.0.0` and copies only the numeric address on click/tap.
+- **Interactive scroll indicator** — clickable/draggable rail on the right edge that scrolls to the matching position.
 - **Gesture-based snapping** — one wheel or touch gesture advances exactly one scene/resting stop.
 - **Desktop + phone optimized scrolling** —
   - Desktop uses Lenis smooth scrolling with the `lenis/snap` plugin.
@@ -93,9 +97,9 @@ scroll position
 
 `src/components/experience/Experience.tsx` renders:
 
-1. A fixed `<main class="stage">` containing every visual scene layer.
+1. A fixed `<main class="stage">` containing every visual scene layer and the scroll indicator.
 2. A tall, mostly empty `<div class="scroll-track">` that provides the actual scrollable height.
-3. Fixed overlays: navigation menu, persistent server IP, scroll indicator, and loading screen.
+3. Fixed overlays: navigation menu, persistent server IP (bottom-right), and loading screen.
 
 Timeline durations are measured in **screens of scrolling**: `1` means one viewport height. The track height is `(schedule.total + 1) * 100vh`, giving one extra viewport so the full timeline can be scrubbed.
 
@@ -202,8 +206,10 @@ The preference is read live and updates if the user changes it.
 │   │   │   ├── NightSky.tsx      # Star layers
 │   │   │   ├── LoadingScreen.tsx # Canvas world-generation loader
 │   │   │   ├── NavigationMenu.tsx
+│   │   │   ├── MinecraftCube.tsx # Interactive 3D community cube
+│   │   │   ├── ModContentsPopover.tsx # In-page mod contents overlay
 │   │   │   ├── SectionPanel.tsx  # Shared section background/text shell
-│   │   │   ├── ScrollIndicator.tsx
+│   │   │   ├── ScrollIndicator.tsx # Clickable/draggable right-edge rail
 │   │   │   ├── PersistentServerIp.tsx
 │   │   │   ├── CopyableIp.tsx
 │   │   │   └── sections/         # Six section components
@@ -279,8 +285,9 @@ Key groups:
   - `ease`: GSAP transition ease.
 - **`SCROLL`**
   - `smoothness`, `wheelMultiplier`, and `snapDurationSeconds`.
+- **`WHO_LAYOUT`** — desktop and mobile offsets/padding and cube sizes/gaps for the “Who are we?” section.
 - **`NAVIGATION`** — icon size, menu unfold/stagger, jump veil fade.
-- **`SCROLL_INDICATOR`**, **`PERSISTENT_IP`** — overlay geometry.
+- **`SCROLL_INDICATOR`**, **`PERSISTENT_IP`** — overlay geometry (persistent IP uses `bottomOffsetPx` and `edgeOffsetPx`).
 - **`BREAKPOINTS.mobile`** — phone breakpoint used by stars, scroll snapping, and vertical-only transitions.
 
 Timeline durations are in **screens of scrolling**, so increasing a value makes that sequence take more scrolling distance (slower/longer).
@@ -299,6 +306,14 @@ Components render from these objects, so most content changes require no compone
 ### Images and assets
 
 `src/assets/index.ts` is the single asset map used by components. Replace an image by updating the matching entry or asset file and its export. The opening background, “Who are we?” background, and command-block icon are placeholder assets carried over from the Season 3 site.
+
+Community cube faces live under `src/assets/cube/` in separate sets:
+
+- `src/assets/cube/discord/`
+- `src/assets/cube/youtube/`
+- `src/assets/cube/instagram/`
+
+Each set has six face textures (`front`, `back`, `left`, `right`, `top`, `bottom`). Discord currently reuses `discord/front.png` for its front, back, left, and right faces. Update the imports in `src/assets/index.ts` if you change a face file format.
 
 ### Colors, fonts, and styling
 
@@ -338,7 +353,9 @@ npm run build
 - Inactive section panels receive `inert`, so off-screen controls do not receive keyboard focus or screen-reader navigation.
 - Decorative images and backgrounds are `aria-hidden` or empty-alt.
 - The loader exposes a `role="status"` progress message and accessible canvas label.
-- `prefers-reduced-motion` disables smooth scroll snapping, background pan, and sliding transitions.
+- `prefers-reduced-motion` disables smooth scroll snapping, background pan, sliding transitions, and cube auto-rotation/drag motion.
+- Community cubes remain links for keyboard users, suppress accidental navigation after drags beyond the threshold, and use pointer capture with `touch-action: none` for touch rotation.
+- The scroll indicator and copyable IP are keyboard-focusable controls with visible focus styles.
 - Motion relies on transforms and opacity for GPU compositing.
 - Star counts are reduced on phones; mobile window resizes are ignored by ScrollTrigger to avoid address-bar jumps.
 - Refresh scroll restoration is disabled via `history.scrollRestoration = "manual"` and initial setup explicitly scrolls to the top.
