@@ -462,7 +462,6 @@ a.fact-row__value:focus-visible {
 .persistent-ip {
   position: fixed;
   z-index: 55;
-  transform: translateY(-50%);
   opacity: 0;
   visibility: hidden;
   transition:
@@ -474,7 +473,6 @@ a.fact-row__value:focus-visible {
   visibility: visible;
 }
 .persistent-ip__button {
-  writing-mode: vertical-rl; /* reads top to bottom along the edge */
   font-size: 0.95rem;
   letter-spacing: 0.08em;
   color: var(--foreground);

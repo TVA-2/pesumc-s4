@@ -231,10 +231,10 @@ export const SCROLL_INDICATOR = {
 // PERSISTENT SERVER IP
 // ---------------------------------------------------------------------------
 export const PERSISTENT_IP = {
-  /** Vertical position on the right edge, in % of the screen height. 50 = halfway up. */
-  positionY: 62,
+  /** Distance from the bottom edge in px. */
+  bottomOffsetPx: 20,
   /** Distance from the right edge in px. */
-  edgeOffsetPx: 26,
+  edgeOffsetPx: 60,
   /** How long the "Copied" confirmation stays (ms). */
   copiedMessageMs: 1800,
 } as const;

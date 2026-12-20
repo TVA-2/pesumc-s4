@@ -1,7 +1,7 @@
 /**
  * PERSISTENT SERVER IP
  * ====================
- * Sits on the right edge of the screen from the first environment onwards.
+ * Sits in the bottom-right corner of the screen from the first environment onwards.
  * Hidden during the opening and the night sky.
  */
 import { PERSISTENT_IP } from "@/config/experience.config";
@@ -12,7 +12,7 @@ export function PersistentServerIp({ visible }: { visible: boolean }) {
     <div
       className="persistent-ip"
       data-visible={visible}
-      style={{ top: `${PERSISTENT_IP.positionY}%`, right: PERSISTENT_IP.edgeOffsetPx }}
+      style={{ bottom: PERSISTENT_IP.bottomOffsetPx, right: PERSISTENT_IP.edgeOffsetPx }}
     >
       <CopyableIp className="persistent-ip__button" />
     </div>
