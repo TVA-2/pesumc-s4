@@ -100,7 +100,11 @@ export function LoadingScreen({ progress, onGenerated }: Props) {
           const current = at(side, segment);
           if (current >= Math.min(MAX_RADIUS, limit) || current > smallest + 1.6) continue;
           const fromMiddle = Math.abs(segment - SEGMENTS_PER_SIDE / 2);
-          candidates.push({ side, segment, weight: Math.pow(SEGMENTS_PER_SIDE / 2 - fromMiddle + 1, 1.5) });
+          candidates.push({
+            side,
+            segment,
+            weight: Math.pow(SEGMENTS_PER_SIDE / 2 - fromMiddle + 1, 1.5),
+          });
         }
       }
       if (candidates.length === 0) return null;
@@ -121,7 +125,11 @@ export function LoadingScreen({ progress, onGenerated }: Props) {
         const neighbourValue = at(side, segment) - offset * 0.3;
         for (const neighbour of [segment - offset, segment + offset]) {
           if (neighbour < 0 || neighbour >= SEGMENTS_PER_SIDE) continue;
-          values[neighbour] = Math.min(MAX_RADIUS, cap, Math.max(at(side, neighbour), neighbourValue));
+          values[neighbour] = Math.min(
+            MAX_RADIUS,
+            cap,
+            Math.max(at(side, neighbour), neighbourValue),
+          );
         }
       }
     };
@@ -129,7 +137,10 @@ export function LoadingScreen({ progress, onGenerated }: Props) {
     let frame = 0;
     const draw = () => {
       // The shown percentage never runs ahead of the real loading, nor faster than the minimum duration.
-      const timePercent = Math.min(100, ((performance.now() - startedAt) / LOADER.minimumDurationMs) * 100);
+      const timePercent = Math.min(
+        100,
+        ((performance.now() - startedAt) / LOADER.minimumDurationMs) * 100,
+      );
       const percent = Math.min(progressRef.current, timePercent);
       setShownPercent(Math.round(percent));
 
@@ -172,7 +183,9 @@ export function LoadingScreen({ progress, onGenerated }: Props) {
   return (
     <div className="loader" style={{ backgroundImage: `url(${ASSETS.loaderDirt})` }}>
       <p className="loader__text" role="status">
-        {mapComplete && progress >= 100 ? "World generation complete!" : `Loading terrain... ${shownPercent}%`}
+        {mapComplete && progress >= 100
+          ? "World generation complete!"
+          : `Loading terrain... ${shownPercent}%`}
       </p>
       <canvas
         ref={canvasRef}

@@ -9,7 +9,14 @@ export function CreatorsSection({ active }: { active: boolean }) {
       <ul className="creator-grid">
         {CREATORS.people.map((person) => (
           <li key={person.name}>
-            <img src={person.avatar} alt="" loading="lazy" decoding="async" width={72} height={72} />
+            <img
+              src={person.avatar}
+              alt=""
+              loading="lazy"
+              decoding="async"
+              width={72}
+              height={72}
+            />
             <div>
               <h3>{person.name}</h3>
               <p>{person.role}</p>

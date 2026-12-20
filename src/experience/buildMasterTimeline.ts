@@ -19,21 +19,24 @@
  * which is what keeps the motion smooth on ordinary hardware.
  */
 import gsap from "gsap";
-import {
-  NIGHT,
-  OPENING,
-  SECTION_TRANSITION,
-} from "@/config/experience.config";
-import type { SceneSchedule } from "./sceneSchedule";
+import { NIGHT, OPENING, SECTION_TRANSITION } from "@/config/experience.config";
+import { resolveEnterFrom, type SceneSchedule } from "./sceneSchedule";
 
 type BuildOptions = {
   stage: HTMLElement;
   schedule: SceneSchedule;
   /** When true, sections swap instantly instead of sliding. */
   reducedMotion: boolean;
+  /** When true, every section transition moves vertically only (phones). */
+  verticalOnly: boolean;
 };
 
-export function buildMasterTimeline({ stage, schedule, reducedMotion }: BuildOptions) {
+export function buildMasterTimeline({
+  stage,
+  schedule,
+  reducedMotion,
+  verticalOnly,
+}: BuildOptions) {
   // `find("name")` returns the elements inside the stage marked data-anim="name".
   const select = gsap.utils.selector(stage);
   const find = (name: string) => select(`[data-anim="${name}"]`);
@@ -45,7 +48,7 @@ export function buildMasterTimeline({ stage, schedule, reducedMotion }: BuildOpt
   addOpeningExit(timeline, find, schedule, reducedMotion);
   addNightSky(timeline, find, schedule, reducedMotion);
   addEnvironmentReveal(timeline, find, schedule, reducedMotion);
-  addSectionTransitions(timeline, find, schedule, reducedMotion);
+  addSectionTransitions(timeline, find, schedule, reducedMotion, verticalOnly);
   addScrollIndicator(timeline, find, schedule);
 
   return timeline;
@@ -59,7 +62,12 @@ type Find = (name: string) => HTMLElement[];
  * Because they start at different moments and travel different distances,
  * they slide against each other: that offset is the parallax.
  */
-function addOpeningExit(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
+function addOpeningExit(
+  timeline: gsap.core.Timeline,
+  find: Find,
+  schedule: SceneSchedule,
+  reducedMotion: boolean,
+) {
   const { exit } = OPENING;
   const background = find("opening-background");
   const title = find("opening-title");
@@ -95,7 +103,12 @@ function addOpeningExit(timeline: gsap.core.Timeline, find: Find, schedule: Scen
  * but each travels a different distance (`travelVh`). Far layers move a little,
  * near layers move a lot. Same time, different distance = different speed.
  */
-function addNightSky(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
+function addNightSky(
+  timeline: gsap.core.Timeline,
+  find: Find,
+  schedule: SceneSchedule,
+  reducedMotion: boolean,
+) {
   if (reducedMotion) return;
   find("star-layer").forEach((layer, index) => {
     const travelVh = NIGHT.layers[index]?.travelVh ?? 0;
@@ -115,7 +128,12 @@ function addNightSky(timeline: gsap.core.Timeline, find: Find, schedule: SceneSc
  * Background and text are separate layers. The text starts later than its
  * background, which gives it the same parallax lag as every later section.
  */
-function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
+function addEnvironmentReveal(
+  timeline: gsap.core.Timeline,
+  find: Find,
+  schedule: SceneSchedule,
+  reducedMotion: boolean,
+) {
   const first = schedule.sections[0];
   if (!first) return;
   const background = find(`section-background-${first.id}`);
@@ -156,8 +174,17 @@ function addEnvironmentReveal(timeline: gsap.core.Timeline, find: Find, schedule
  * still finish in the correct place. Text is never faded.
  * Backgrounds use viewport pixels on Y (their heights can include a soft edge);
  * text layers are one screen tall, so their yPercent maps 100 = one screen.
+ *
+ * On phones, `verticalOnly` forces every section to use the same upward motion
+ * as "who", so scrolling never moves the page sideways.
  */
-function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedule: SceneSchedule, reducedMotion: boolean) {
+function addSectionTransitions(
+  timeline: gsap.core.Timeline,
+  find: Find,
+  schedule: SceneSchedule,
+  reducedMotion: boolean,
+  verticalOnly: boolean,
+) {
   const { contentLag, ease } = SECTION_TRANSITION;
 
   schedule.sections.forEach((slot, index) => {
@@ -173,7 +200,7 @@ function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedul
     const lag = Math.min(contentLag, duration * 0.9);
     const textStart = slot.enterStart + lag;
     const textDuration = duration - lag;
-    const { x, y } = slot.enterFrom;
+    const { x, y } = resolveEnterFrom(slot.enterFrom, verticalOnly);
 
     if (reducedMotion) {
       // Instant swap: no sliding and no text fades.
@@ -196,11 +223,7 @@ function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedul
 
     // Backgrounds move immediately and stitch edge-to-edge.
     timeline.set(arrivingBackground, { autoAlpha: 1 }, slot.enterStart);
-    timeline.to(
-      arrivingBackground,
-      { xPercent: 0, y: 0, duration, ease },
-      slot.enterStart,
-    );
+    timeline.to(arrivingBackground, { xPercent: 0, y: 0, duration, ease }, slot.enterStart);
     timeline.to(
       leavingBackground,
       { xPercent: -x * 100, y: () => -y * window.innerHeight, duration, ease },
@@ -209,11 +232,7 @@ function addSectionTransitions(timeline: gsap.core.Timeline, find: Find, schedul
 
     // Text follows the same path, but starts late. No opacity animation.
     timeline.set(arriving, { autoAlpha: 1 }, textStart);
-    timeline.to(
-      arriving,
-      { xPercent: 0, yPercent: 0, duration: textDuration, ease },
-      textStart,
-    );
+    timeline.to(arriving, { xPercent: 0, yPercent: 0, duration: textDuration, ease }, textStart);
     timeline.to(
       leaving,
       { xPercent: -x * 100, yPercent: -y * 100, duration: textDuration, ease },

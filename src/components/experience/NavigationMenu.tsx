@@ -48,7 +48,13 @@ export function NavigationMenu({ activeSection, onNavigate, reducedMotion }: Pro
       timeline.fromTo(
         list.children,
         { autoAlpha: 0, x: reducedMotion ? 0 : -14 },
-        { autoAlpha: 1, x: 0, duration: 0.3, ease: "power2.out", stagger: NAVIGATION.itemStaggerSeconds },
+        {
+          autoAlpha: 1,
+          x: 0,
+          duration: 0.3,
+          ease: "power2.out",
+          stagger: NAVIGATION.itemStaggerSeconds,
+        },
         NAVIGATION.unfoldSeconds * 0.35,
       );
       animationRef.current = timeline;

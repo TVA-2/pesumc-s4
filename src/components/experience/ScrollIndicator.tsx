@@ -16,7 +16,11 @@ export function ScrollIndicator() {
       aria-hidden="true"
       style={{ height: `${railLengthVh}vh`, right: edgeOffsetPx, width: sizePx }}
     >
-      <span data-anim="scroll-dot" className="scroll-rail__dot" style={{ width: sizePx, height: sizePx }} />
+      <span
+        data-anim="scroll-dot"
+        className="scroll-rail__dot"
+        style={{ width: sizePx, height: sizePx }}
+      />
     </div>
   );
 }

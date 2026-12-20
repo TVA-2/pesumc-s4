@@ -21,7 +21,11 @@ export function NightSky() {
   const narrow = useIsNarrowScreen(BREAKPOINTS.mobile);
 
   const layers = useMemo(
-    () => NIGHT.layers.map((layer, index) => ({ config: layer, stars: generateStars(layer, NIGHT.randomSeed + index) })),
+    () =>
+      NIGHT.layers.map((layer, index) => ({
+        config: layer,
+        stars: generateStars(layer, NIGHT.randomSeed + index),
+      })),
     [],
   );
 
@@ -30,7 +34,9 @@ export function NightSky() {
       <div data-anim="starfield" className="night__starfield">
         {layers.map(({ config, stars }, index) => {
           // Phones draw fewer stars. The list is cut short rather than regenerated, so positions stay stable.
-          const visibleCount = narrow ? Math.round(stars.length * NIGHT.mobileDensityFactor) : stars.length;
+          const visibleCount = narrow
+            ? Math.round(stars.length * NIGHT.mobileDensityFactor)
+            : stars.length;
           return (
             <div
               key={index}

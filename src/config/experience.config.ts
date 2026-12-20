@@ -117,6 +117,9 @@ export const NIGHT = {
  *   { x: 0.12, y: 1 } rises from below with a slight sideways drift (subtle diagonal)
  * The previous section moves away in the opposite direction.
  *
+ * On phones, every section ignores these directions and moves vertically only,
+ * so scrolling never slides the page sideways.
+ *
  * "who" rises in immediately after the night sky finishes (see NIGHT above),
  * so it does not use a section-to-section transition.
  */
@@ -132,8 +135,11 @@ export const SECTION_ORDER: readonly { id: SectionId; enterFrom: { x: number; y:
 ];
 
 export const SECTION_TRANSITION = {
-  /** Screens of scrolling a section rests fully on screen before the next transition begins. */
-  holdDuration: 0.6,
+  /**
+   * Screens of scrolling a section rests fully on screen before the next transition begins.
+   * Kept at 0 so every snapped step is continuous motion with no dead scroll.
+   */
+  holdDuration: 0,
   /** Screens of scrolling one section-to-section transition takes. */
   duration: 1,
   /**
@@ -154,6 +160,8 @@ export const SCROLL = {
   smoothness: 0.1,
   /** Mouse-wheel distance multiplier. */
   wheelMultiplier: 1,
+  /** Seconds one desktop snap step takes. Lower is snappier; higher is smoother. */
+  snapDurationSeconds: 0.7,
 } as const;
 
 // ---------------------------------------------------------------------------

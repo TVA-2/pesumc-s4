@@ -49,11 +49,17 @@ export function OpeningScene() {
       {/* Layer 2: title. camera -> tilted plane -> title (moved by scroll). */}
       <div
         className="opening__camera"
-        style={{ perspective: `${title.perspectivePx}px`, perspectiveOrigin: `50% ${title.vanishingPointY}%` }}
+        style={{
+          perspective: `${title.perspectivePx}px`,
+          perspectiveOrigin: `50% ${title.vanishingPointY}%`,
+        }}
       >
         <div
           className="opening__plane"
-          style={{ top: `${title.positionY}%`, transform: `translateY(-50%) rotateX(${title.tiltDegrees}deg)` }}
+          style={{
+            top: `${title.positionY}%`,
+            transform: `translateY(-50%) rotateX(${title.tiltDegrees}deg)`,
+          }}
         >
           <h1 data-anim="opening-title" className="opening__title">
             <span>{OPENING_TITLE.lineOne}</span>

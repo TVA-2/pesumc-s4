@@ -5,9 +5,12 @@ export function useCopyToClipboard(resetAfterMs: number) {
   const [copied, setCopied] = useState(false);
   const timer = useRef<number | null>(null);
 
-  useEffect(() => () => {
-    if (timer.current !== null) window.clearTimeout(timer.current);
-  }, []);
+  useEffect(
+    () => () => {
+      if (timer.current !== null) window.clearTimeout(timer.current);
+    },
+    [],
+  );
 
   const copy = useCallback(
     async (text: string) => {

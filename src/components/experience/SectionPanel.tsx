@@ -31,7 +31,9 @@ export function SectionPanel({ id, heading, active, backgroundSrc, children }: P
         className={`panel-background panel-background--${id}`}
         aria-hidden="true"
       >
-        {backgroundSrc ? <img src={backgroundSrc} alt="" decoding="async" draggable={false} /> : null}
+        {backgroundSrc ? (
+          <img src={backgroundSrc} alt="" decoding="async" draggable={false} />
+        ) : null}
       </div>
       <section
         id={id}

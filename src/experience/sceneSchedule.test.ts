@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { NIGHT, OPENING, SECTION_ORDER, SECTION_TRANSITION } from "@/config/experience.config";
-import { computeSceneSchedule } from "./sceneSchedule";
+import { computeSceneSchedule, snapStopsOf } from "./sceneSchedule";
 
 describe("computeSceneSchedule", () => {
   it("starts the first section only after the night sky has finished", () => {
@@ -24,11 +24,19 @@ describe("computeSceneSchedule", () => {
     const features = schedule.sections[1]!;
 
     expect(features.enterStart).toBe(who.restAt + SECTION_TRANSITION.holdDuration);
-    expect(schedule.total).toBe(
-      schedule.sections.at(-1)!.restAt + SECTION_TRANSITION.holdDuration,
-    );
+    expect(schedule.total).toBe(schedule.sections.at(-1)!.restAt + SECTION_TRANSITION.holdDuration);
     expect(schedule.sections.map((slot) => slot.id)).toEqual(
       SECTION_ORDER.map((section) => section.id),
     );
+  });
+
+  it("stops separately after the opening exit and night sky drift", () => {
+    const schedule = computeSceneSchedule();
+    expect(snapStopsOf(schedule)).toEqual([
+      0,
+      schedule.openingEnd,
+      schedule.nightEnd,
+      ...schedule.sections.map((slot) => slot.restAt),
+    ]);
   });
 });

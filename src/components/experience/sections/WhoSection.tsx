@@ -10,7 +10,12 @@ import { SectionPanel } from "../SectionPanel";
 
 export function WhoSection({ active }: { active: boolean }) {
   return (
-    <SectionPanel id="who" heading={WHO.heading} active={active} backgroundSrc={ASSETS.whoEnvironment}>
+    <SectionPanel
+      id="who"
+      heading={WHO.heading}
+      active={active}
+      backgroundSrc={ASSETS.whoEnvironment}
+    >
       <p className="panel__lead">{WHO.introduction}</p>
 
       <dl className="fact-row">
@@ -23,7 +28,12 @@ export function WhoSection({ active }: { active: boolean }) {
         <div>
           <dt>Discord</dt>
           <dd>
-            <a className="fact-row__value" href={SERVER.discordUrl} target="_blank" rel="noopener noreferrer">
+            <a
+              className="fact-row__value"
+              href={SERVER.discordUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               Join Discord
             </a>
           </dd>

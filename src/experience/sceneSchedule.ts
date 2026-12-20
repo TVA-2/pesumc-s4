@@ -31,6 +31,17 @@ export type SectionSlot = {
   enterFrom: { x: number; y: number };
 };
 
+/**
+ * The direction a section actually moves in. Phones force every transition to
+ * rise from below and leave upward; larger screens keep the configured direction.
+ */
+export function resolveEnterFrom(
+  enterFrom: { x: number; y: number },
+  verticalOnly: boolean,
+): { x: number; y: number } {
+  return verticalOnly ? { x: 0, y: 1 } : enterFrom;
+}
+
 export type SceneSchedule = {
   openingEnd: number;
   nightEnd: number;
@@ -88,4 +99,19 @@ export function sceneAtTime(schedule: SceneSchedule, time: number): SceneId {
 /** Timeline position where a section sits at rest. Used by the navigation menu. */
 export function restTimeOf(schedule: SceneSchedule, id: SectionId): number {
   return schedule.sections.find((slot) => slot.id === id)?.restAt ?? 0;
+}
+
+/**
+ * Timeline positions where a scroll gesture should come to rest. The opening
+ * exit and night sky each get their own stop so a single swipe cannot rush
+ * through the whole opening sequence and night drift on the way to "who".
+ */
+export function snapStopsOf(schedule: SceneSchedule): number[] {
+  const times = [
+    0,
+    schedule.openingEnd,
+    schedule.nightEnd,
+    ...schedule.sections.map((slot) => slot.restAt),
+  ];
+  return times.filter((time, index) => index === 0 || time !== times[index - 1]);
 }

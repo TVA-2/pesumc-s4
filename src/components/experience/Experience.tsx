@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LOADER, NIGHT, type SectionId } from "@/config/experience.config";
 import { ASSETS } from "@/assets";
 import { useExperience } from "@/experience/useExperience";
+import { snapStopsOf } from "@/experience/sceneSchedule";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { LoadingScreen } from "./LoadingScreen";
 import { NavigationMenu } from "./NavigationMenu";
@@ -53,6 +54,7 @@ export function Experience() {
     reducedMotion,
   });
   const activeSection = activeScene === "opening" ? null : activeScene;
+  const snapStops = snapStopsOf(schedule);
 
   const handleNavigate = useCallback(
     (section: SectionId, focus?: string) => {
@@ -87,14 +89,31 @@ export function Experience() {
       </main>
 
       {/* Height = (timeline length + 1) screens: one screen is always visible, the rest is scrolled through. */}
-      <div ref={trackRef} className="scroll-track" style={{ height: `${(schedule.total + 1) * 100}vh` }} aria-hidden="true" />
+      <div
+        ref={trackRef}
+        className="scroll-track"
+        style={{ height: `${(schedule.total + 1) * 100}vh` }}
+        aria-hidden="true"
+      >
+        {snapStops.map((time) => (
+          <div key={time} className="scroll-stop" style={{ top: `${time * 100}vh` }} />
+        ))}
+      </div>
 
-      <NavigationMenu activeSection={activeSection} onNavigate={handleNavigate} reducedMotion={reducedMotion} />
+      <NavigationMenu
+        activeSection={activeSection}
+        onNavigate={handleNavigate}
+        reducedMotion={reducedMotion}
+      />
       <PersistentServerIp visible={activeSection !== null} />
       <ScrollIndicator />
 
       {loading ? (
-        <div className="loader-layer" data-leaving={leaving} style={{ transitionDuration: `${LOADER.fadeOutSeconds}s` }}>
+        <div
+          className="loader-layer"
+          data-leaving={leaving}
+          style={{ transitionDuration: `${LOADER.fadeOutSeconds}s` }}
+        >
           <LoadingScreen progress={progress} onGenerated={finishLoading} />
         </div>
       ) : null}

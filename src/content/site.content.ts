@@ -28,14 +28,38 @@ export const WHO = {
 export const FEATURES = {
   heading: "Server Features",
   items: [
-    { title: "Google Cloud Powered", description: "Enterprise-grade hosting with 64 GB RAM for smooth packed nights." },
-    { title: "World Generation", description: "Overworld, Nether and End generation rebuilt with terrain mods." },
-    { title: "Exploration", description: "30k x 30k world with 90+ structures, dungeons, towers and towns." },
-    { title: "Duels System", description: "Custom kits, multiple arenas, team duels and a competitive ELO ranking system." },
-    { title: "Custom Modpack", description: "Curated biomes, structures, mobs, trims, waystones and quality mods." },
-    { title: "New Bosses & Loot", description: "Fresh boss progression, stronger End fights and better rewards." },
-    { title: "Anticheat & Fair Play", description: "Anticheat protection against xray, reach hacks and combat exploits." },
-    { title: "Vanilla Plus Feel", description: "More content and progression while keeping the vanilla essence." },
+    {
+      title: "Google Cloud Powered",
+      description: "Enterprise-grade hosting with 64 GB RAM for smooth packed nights.",
+    },
+    {
+      title: "World Generation",
+      description: "Overworld, Nether and End generation rebuilt with terrain mods.",
+    },
+    {
+      title: "Exploration",
+      description: "30k x 30k world with 90+ structures, dungeons, towers and towns.",
+    },
+    {
+      title: "Duels System",
+      description: "Custom kits, multiple arenas, team duels and a competitive ELO ranking system.",
+    },
+    {
+      title: "Custom Modpack",
+      description: "Curated biomes, structures, mobs, trims, waystones and quality mods.",
+    },
+    {
+      title: "New Bosses & Loot",
+      description: "Fresh boss progression, stronger End fights and better rewards.",
+    },
+    {
+      title: "Anticheat & Fair Play",
+      description: "Anticheat protection against xray, reach hacks and combat exploits.",
+    },
+    {
+      title: "Vanilla Plus Feel",
+      description: "More content and progression while keeping the vanilla essence.",
+    },
     { title: "Team Play", description: "Make teams, work together and fight team battles." },
     { title: "Discord Sync", description: "Real-time chat synchronization via DiscordSRV." },
     { title: "Proximity Voice", description: "In-game voice chat for immersive gameplay." },
@@ -59,11 +83,19 @@ export const JOIN = {
   heading: "How to Join",
   steps: [
     { number: "1", title: "Join the Discord", detail: "Hop into our community server" },
-    { number: "2", title: "Verify Yourself", detail: "Auth using xymic bot or manual verification" },
+    {
+      number: "2",
+      title: "Verify Yourself",
+      detail: "Auth using xymic bot or manual verification",
+    },
     { number: "2.5", title: "Download Modpack", detail: "Optional" },
     { number: "3", title: "Add the Server", detail: "pesumc.top in Multiplayer menu" },
     { number: "4", title: "Grab Your Code", detail: "A unique join code shows on your screen" },
-    { number: "5", title: "DM the PESU MC Bot", detail: "Iron Golem rank, find its username in the player tab" },
+    {
+      number: "5",
+      title: "DM the PESU MC Bot",
+      detail: "Iron Golem rank, find its username in the player tab",
+    },
     { number: "6", title: "Play & Register", detail: "Click Play, then /register <password>" },
   ],
 } as const;
@@ -78,8 +110,18 @@ export const CREATORS = {
     { name: "Dash", role: "CEO", discord: "daringdash", avatar: ASSETS.creators.dash },
     { name: "Ref", role: "Co-founder", discord: "dotpmm", avatar: ASSETS.creators.ref },
     { name: "Woduh", role: "woodstock", discord: "woodmuch", avatar: ASSETS.creators.woduh },
-    { name: "Gravity", role: "Developer", discord: "gravityboots", avatar: ASSETS.creators.gravity },
-    { name: "DarkSpacePirate", role: "Wandering Trader", discord: "darkspacepirate", avatar: ASSETS.creators.darkSpacePirate },
+    {
+      name: "Gravity",
+      role: "Developer",
+      discord: "gravityboots",
+      avatar: ASSETS.creators.gravity,
+    },
+    {
+      name: "DarkSpacePirate",
+      role: "Wandering Trader",
+      discord: "darkspacepirate",
+      avatar: ASSETS.creators.darkSpacePirate,
+    },
   ],
 } as const;
 

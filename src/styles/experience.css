@@ -45,8 +45,26 @@ body {
   background: var(--sky-top);
 }
 .scroll-track {
+  position: relative;
   width: 1px;
   pointer-events: none;
+}
+/*
+ * Invisible snap targets at each resting stop. Phones use native CSS scroll
+ * snap so one swipe advances exactly one section, even with fast momentum.
+ */
+.scroll-stop {
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 1px;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+@media (max-width: 639px) {
+  html {
+    scroll-snap-type: y mandatory;
+  }
 }
 .jump-veil {
   position: absolute;
