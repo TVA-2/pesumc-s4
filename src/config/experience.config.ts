@@ -153,6 +153,41 @@ export const SECTION_TRANSITION = {
 } as const;
 
 // ---------------------------------------------------------------------------
+// "WHO ARE WE?" LAYOUT
+// ---------------------------------------------------------------------------
+/**
+ * Manual nudges for the first section. Every value is a pixel offset from the
+ * responsive CSS layout, so small visual adjustments never require component
+ * changes. Positive X moves right; positive Y moves down.
+ */
+export const WHO_LAYOUT = {
+  desktop: {
+    contentPaddingTop: 48,
+    contentPaddingBottom: 28,
+    copyOffsetX: 0,
+    copyOffsetY: 0,
+    actionsOffsetX: 0,
+    actionsOffsetY: 0,
+    cubesOffsetX: 0,
+    cubesOffsetY: 0,
+    cubeSizePx: 150,
+    cubeGapPx: 32,
+  },
+  mobile: {
+    contentPaddingTop: 20,
+    contentPaddingBottom: 16,
+    copyOffsetX: 0,
+    copyOffsetY: 0,
+    actionsOffsetX: 0,
+    actionsOffsetY: 0,
+    cubesOffsetX: 0,
+    cubesOffsetY: 0,
+    cubeSizePx: 70,
+    cubeGapPx: 10,
+  },
+} as const;
+
+// ---------------------------------------------------------------------------
 // SCROLLING
 // ---------------------------------------------------------------------------
 export const SCROLL = {

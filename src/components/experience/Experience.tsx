@@ -46,6 +46,7 @@ export function Experience() {
   const trackRef = useRef<HTMLDivElement>(null);
   const reducedMotion = usePrefersReducedMotion();
   const { loading, leaving, progress, finishLoading } = useLoadingState();
+  const [openModContents, setOpenModContents] = useState(false);
 
   const { schedule, activeScene, jumpToSection } = useExperience({
     stageRef,
@@ -57,8 +58,11 @@ export function Experience() {
   const snapStops = snapStopsOf(schedule);
 
   const handleNavigate = useCallback(
-    (section: SectionId, focus?: string) => {
+    (section: SectionId, focus?: string, openPopover?: string) => {
+      const shouldOpenModContents = openPopover === "mod-contents";
+      if (!shouldOpenModContents) setOpenModContents(false);
       jumpToSection(section, () => {
+        if (shouldOpenModContents) setOpenModContents(true);
         if (!focus) return;
         // Wait a moment for the section to become interactive, then move focus to the requested link.
         window.setTimeout(() => {
@@ -79,7 +83,12 @@ export function Experience() {
       >
         <NightSky />
         <OpeningScene />
-        <WhoSection active={activeScene === "who"} />
+        <WhoSection
+          active={activeScene === "who"}
+          openModContents={openModContents}
+          onOpenModContentsChange={setOpenModContents}
+          reducedMotion={reducedMotion}
+        />
         <FeaturesSection active={activeScene === "features"} />
         <WorldSection active={activeScene === "world"} />
         <JoinSection active={activeScene === "join"} />

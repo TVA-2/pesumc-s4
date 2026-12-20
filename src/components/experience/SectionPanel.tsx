@@ -10,7 +10,7 @@
  * Panels that are not on screen are marked `inert`, so the keyboard and screen
  * readers skip their links.
  */
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { SectionId } from "@/config/experience.config";
 
 type Props = {
@@ -19,10 +19,28 @@ type Props = {
   active: boolean;
   /** Optional full-screen background image. */
   backgroundSrc?: string;
+  /** Keep the section heading for assistive technology but hide it visually. */
+  hideHeading?: boolean;
+  /** Extra class names for the inner content wrapper. */
+  contentClassName?: string;
+  /** Inline styles (often CSS custom properties) for the content wrapper. */
+  contentStyle?: CSSProperties;
+  /** Optional fixed overlay rendered outside the sliding text layer. */
+  overlay?: ReactNode;
   children: ReactNode;
 };
 
-export function SectionPanel({ id, heading, active, backgroundSrc, children }: Props) {
+export function SectionPanel({
+  id,
+  heading,
+  active,
+  backgroundSrc,
+  hideHeading = false,
+  contentClassName,
+  contentStyle,
+  overlay,
+  children,
+}: Props) {
   const headingId = `${id}-heading`;
   return (
     <>
@@ -42,13 +60,18 @@ export function SectionPanel({ id, heading, active, backgroundSrc, children }: P
         aria-labelledby={headingId}
         inert={!active}
       >
-        <div data-anim={`section-content-${id}`} className="panel__content">
-          <h2 id={headingId} className="panel__heading">
+        <div
+          data-anim={`section-content-${id}`}
+          className={contentClassName ? `panel__content ${contentClassName}` : "panel__content"}
+          style={contentStyle}
+        >
+          <h2 id={headingId} className={hideHeading ? "sr-only" : "panel__heading"}>
             {heading}
           </h2>
           {children}
         </div>
       </section>
+      {active ? overlay : null}
     </>
   );
 }

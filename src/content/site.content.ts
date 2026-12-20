@@ -136,10 +136,269 @@ export const COMMUNITY = {
 } as const;
 
 /**
- * The command-block menu. `section` is where the link jumps to.
- * `focus` (optional) names an element in that section to highlight after the jump.
+ * Placeholder modpack contents pulled from the current pesumc.top site.
+ * Replace or edit this list when the Season 4 modpack is ready.
  */
-export const NAVIGATION_LINKS: readonly { label: string; section: SectionId; focus?: string }[] = [
+export type ModpackItem = {
+  name: string;
+  description?: string;
+  href?: string;
+};
+
+export type ModpackCategory = {
+  title: string;
+  items: readonly ModpackItem[];
+};
+
+export const MOD_CONTENTS: readonly ModpackCategory[] = [
+  {
+    title: "Gameplay & Utility",
+    items: [
+      {
+        name: "Simple Voice Chat",
+        description: "Proximity voice chat, talk to nearby players in-game.",
+        href: "https://modrinth.com/plugin/simple-voice-chat",
+      },
+      { name: "Sit", description: "Right-click stairs and slabs to sit down." },
+      {
+        name: "Trimmable Tools",
+        description: "Apply armor trims to tools and weapons for full drip.",
+        href: "https://modrinth.com/mod/trimmable-tools",
+      },
+      { name: "Player Head Drops" },
+      {
+        name: "Right Click Harvest",
+        href: "https://modrinth.com/mod/right-click-harvest",
+      },
+      { name: "Trade Cycling", href: "https://modrinth.com/mod/trade-cycling" },
+      {
+        name: "AudioPlayer",
+        description: "Upload custom audio to discs, goat horns, and heads.",
+        href: "https://modrinth.com/mod/audioplayer",
+      },
+      {
+        name: "Image2Map",
+        description: "Turn any image into an in-game map from a URL.",
+        href: "https://modrinth.com/mod/image2map",
+      },
+      { name: "Just Enough Items (JEI)", href: "https://modrinth.com/mod/jei" },
+      {
+        name: "Enchantment Descriptions",
+        href: "https://modrinth.com/mod/enchantment-descriptions",
+      },
+    ],
+  },
+  {
+    title: "Terrain",
+    items: [
+      {
+        name: "Terralith",
+        description:
+          "Overhauls the Overworld with 100+ new biomes using only vanilla blocks, from alpine highlands to volcanic wastes.",
+        href: "https://modrinth.com/mod/terralith",
+      },
+      {
+        name: "Tectonic",
+        description:
+          "Reworks terrain generation for taller mountains, deeper rivers and more dramatic, realistic landscapes.",
+        href: "https://modrinth.com/mod/tectonic",
+      },
+    ],
+  },
+  {
+    title: "Structures",
+    items: [
+      {
+        name: "Dungeons and Taverns",
+        description:
+          "Adds 100s of new structures to the world, from dungeons and taverns to hidden loot rooms, each hand-designed with themed loot and puzzles.",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns",
+      },
+      {
+        name: "DnT: Ancient City Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-ancient-city-overhaul",
+      },
+      {
+        name: "DnT: Desert Temple Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-desert-temple-overhaul",
+      },
+      {
+        name: "DnT: Nether Fortress Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-nether-fortress-overhaul",
+      },
+      {
+        name: "DnT: Ocean Monument Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-ocean-monument-overhaul",
+      },
+      {
+        name: "DnT: Pillager Outpost Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-pillager-outpost-overhaul",
+      },
+      {
+        name: "DnT: Swamp Hut Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-swamp-hut-overhaul",
+      },
+      {
+        name: "DnT: Woodland Mansion Overhaul",
+        href: "https://modrinth.com/datapack/dungeons-and-taverns-woodland-mansion-overhaul",
+      },
+      {
+        name: "Moog's Voyager Structures",
+        href: "https://modrinth.com/mod/moogs-voyager-structures",
+      },
+      {
+        name: "Moog's Soaring Structures",
+        href: "https://modrinth.com/mod/moogs-soaring-structures",
+      },
+      { name: "Structory", href: "https://modrinth.com/mod/structory" },
+      { name: "Towns and Towers", href: "https://modrinth.com/mod/towns-and-towers" },
+      { name: "Sparse Structures", href: "https://modrinth.com/mod/sparse-structures" },
+    ],
+  },
+  {
+    title: "Nether",
+    items: [
+      {
+        name: "Incendium",
+        description:
+          "A full-scale Nether remaster with new biomes, hostile mobs, mini-bosses, unique fortresses, and new weapons and armor.",
+        href: "https://modrinth.com/mod/incendium",
+      },
+      {
+        name: "Amplified Nether Height",
+        description: "Extra vertical build room in the Nether for towering cliffs and deep chasms.",
+      },
+    ],
+  },
+  {
+    title: "End",
+    items: [
+      {
+        name: "Stellarity Lite",
+        description: "A large End expansion with new biomes, structures, mobs and end-game gear.",
+        href: "https://modrinth.com/datapack/stellarity-lite",
+      },
+      {
+        name: "Nullscape",
+        description: "Reworks the outer End into a vast, eerie void of new terrain.",
+        href: "https://modrinth.com/mod/nullscape",
+      },
+      {
+        name: "True Ending",
+        description: "Makes the dragon fight harder with new attacks and more.",
+        href: "https://modrinth.com/mod/tru-e-ending",
+      },
+    ],
+  },
+  {
+    title: "Alternate Eye of Ender",
+    items: [
+      {
+        name: "Alternate Eye of Ender",
+        description:
+          "Reaching the End is no longer a quick grind. Gather Ender Pearls, Blaze Powder, Prismarine Shards, Echo Shards and Wind Charges from across the world.",
+        href: "https://modrinth.com/datapack/alternate-eye-of-ender",
+      },
+    ],
+  },
+  {
+    title: "Waystones",
+    items: [
+      {
+        name: "Waystones",
+        description:
+          "Craftable Waystones replace the TPA system. Traveling between linked Waystones costs 1 XP level per 3,000 blocks; each player can have up to 9 linked Waystones.",
+        href: "https://modrinth.com/datapack/waystones-data-pack",
+      },
+    ],
+  },
+  {
+    title: "Performance",
+    items: [
+      { name: "C2ME", href: "https://modrinth.com/mod/c2me-fabric" },
+      { name: "Lithium", href: "https://modrinth.com/mod/lithium" },
+      { name: "Krypton", href: "https://modrinth.com/mod/krypton" },
+      { name: "ScalableLux", href: "https://modrinth.com/mod/scalablelux" },
+      { name: "Noisium", href: "https://modrinth.com/mod/noisium" },
+      { name: "ModernFix", href: "https://modrinth.com/mod/modernfix" },
+      { name: "FerriteCore", href: "https://modrinth.com/mod/ferrite-core" },
+      { name: "ServerCore", href: "https://modrinth.com/mod/servercore" },
+      { name: "Chunky", href: "https://modrinth.com/plugin/chunky" },
+      { name: "Spark", href: "https://modrinth.com/mod/spark" },
+      { name: "Async", href: "https://modrinth.com/mod/vmp-fabric" },
+      { name: "Clumps", href: "https://modrinth.com/mod/clumps" },
+      { name: "Alternate Current", href: "https://modrinth.com/mod/alternate-current" },
+      { name: "Very Many Players (VMP)", href: "https://modrinth.com/mod/vmp-fabric" },
+      {
+        name: "Get It Together, Drops!",
+        href: "https://modrinth.com/mod/get-it-together-drops",
+      },
+      { name: "Neruina - Ticking Entity Fixer", href: "https://modrinth.com/mod/neruina" },
+    ],
+  },
+  {
+    title: "Server & Admin",
+    items: [
+      { name: "LuckPerms", href: "https://modrinth.com/plugin/luckperms" },
+      { name: "EasyAuth", href: "https://modrinth.com/mod/easyauth" },
+      { name: "Allied (Teams)", href: "https://modrinth.com/mod/allied" },
+      { name: "ClaimMod (LandClaim)", href: "https://modrinth.com/plugin/landclaimplugin" },
+      { name: "SimpleDiscordLink" },
+      { name: "Styled Player List", href: "https://modrinth.com/mod/styledplayerlist" },
+      { name: "Crystal Combat Log" },
+      { name: "Anti Freecam" },
+      { name: "Anti Xray" },
+      { name: "No Portals" },
+      { name: "Locator Bar Removed" },
+      { name: "Inventory Restore" },
+      { name: "Permissions Post Auth" },
+      { name: "Progressive Eyes" },
+      { name: "TT20 (TPS)" },
+      { name: "VC Interaction" },
+      { name: "Fabric Proxy Lite" },
+      { name: "PESU MC Stats" },
+      { name: "ModMenu", href: "https://modrinth.com/mod/modmenu" },
+      { name: "Configurable" },
+      { name: "CraterLib" },
+    ],
+  },
+  {
+    title: "Others",
+    items: [
+      { name: "Ghast Mayhem" },
+      { name: "Remove SDL Intro" },
+      { name: "Shogi" },
+      { name: "Fabric API" },
+      { name: "Cloth Config" },
+      { name: "YACL" },
+      { name: "Balm" },
+      { name: "JamLib" },
+      { name: "PuzzlesLib" },
+      { name: "Cristellib" },
+      { name: "OtterLib" },
+      { name: "Lithostitched" },
+      { name: "Placeholder API" },
+      { name: "ForgeConfig APIPort" },
+      { name: "Fabric Language Kotlin" },
+    ],
+  },
+];
+
+export type NavigationLink = {
+  label: string;
+  section: SectionId;
+  /** Optional element to focus after jumping to the section. */
+  focus?: string;
+  /** Optional popover id to open after jumping to the section. */
+  openPopover?: string;
+};
+
+/**
+ * The command-block menu. `section` is where the link jumps to.
+ * `focus` (optional) names an element to focus after the jump.
+ * `openPopover` (optional) opens a popover on arrival.
+ */
+export const NAVIGATION_LINKS: readonly NavigationLink[] = [
   { label: "Who are we?", section: "who" },
   { label: "Server Features", section: "features" },
   { label: "World Showcase", section: "world" },
@@ -147,4 +406,10 @@ export const NAVIGATION_LINKS: readonly { label: string; section: SectionId; foc
   { label: "Creators", section: "creators" },
   { label: "Community", section: "community" },
   { label: "Modpack Downloads", section: "who", focus: "modpack-download" },
+  {
+    label: "View Mod Contents",
+    section: "who",
+    focus: "mod-contents",
+    openPopover: "mod-contents",
+  },
 ];

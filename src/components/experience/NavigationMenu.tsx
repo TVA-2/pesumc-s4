@@ -23,7 +23,7 @@ import { ASSETS } from "@/assets";
 type Props = {
   /** The section currently on screen, or null during the opening. */
   activeSection: SectionId | null;
-  onNavigate: (section: SectionId, focus?: string) => void;
+  onNavigate: (section: SectionId, focus?: string, openPopover?: string) => void;
   reducedMotion: boolean;
 };
 
@@ -114,7 +114,7 @@ export function NavigationMenu({ activeSection, onNavigate, reducedMotion }: Pro
                 aria-current={!link.focus && link.section === activeSection ? "true" : undefined}
                 onClick={() => {
                   setOpen(false); // close after a selection
-                  onNavigate(link.section, link.focus);
+                  onNavigate(link.section, link.focus, link.openPopover);
                 }}
               >
                 {link.label}

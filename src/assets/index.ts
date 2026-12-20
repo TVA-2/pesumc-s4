@@ -25,6 +25,12 @@ import creatorRef from "./creator-ref.webp.asset.json";
 import creatorWoduh from "./creator-woduh.webp.asset.json";
 import creatorGravity from "./creator-gravity.webp.asset.json";
 import creatorDarkSpacePirate from "./creator-darkspacepirate.webp.asset.json";
+import cubeFront from "./cube/front.svg";
+import cubeBack from "./cube/back.svg";
+import cubeLeft from "./cube/left.svg";
+import cubeRight from "./cube/right.svg";
+import cubeTop from "./cube/top.svg";
+import cubeBottom from "./cube/bottom.svg";
 
 export const ASSETS = {
   /** Full-screen image behind the opening title. */
@@ -51,5 +57,18 @@ export const ASSETS = {
     woduh: creatorWoduh.url,
     gravity: creatorGravity.url,
     darkSpacePirate: creatorDarkSpacePirate.url,
+  },
+  /**
+   * Six 64x64 placeholder faces for the community cubes. Replace any face by
+   * swapping the matching file under src/assets/cube/ (and updating its import
+   * above if you change the format, e.g. to PNG or WebP).
+   */
+  cube: {
+    front: cubeFront,
+    back: cubeBack,
+    left: cubeLeft,
+    right: cubeRight,
+    top: cubeTop,
+    bottom: cubeBottom,
   },
 } as const;
