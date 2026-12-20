@@ -35,15 +35,27 @@ type Props = {
 
 const REST_ROT_X = -18;
 const REST_ROT_Y = 24;
-const HOVER_LERP_DAMPING = 0.08;
-const IDLE_RETURN_MS = 1500;
+/** Spring stiffness/damping per 60fps frame for returning to rest. */
+const ROTATION_STIFFNESS = 0.03;
+const ROTATION_DAMPING = 0.88;
+const TILT_STIFFNESS = 0.045;
+const TILT_DAMPING = 0.84;
+const SCALE_STIFFNESS = 0.06;
+const SCALE_DAMPING = 0.86;
 const DRAG_THRESHOLD_PX = 6;
-const DRAG_SENSITIVITY = 0.55;
+const DRAG_SENSITIVITY = 0.45;
+const DRAG_RESISTANCE = 0.92;
+/** Hands control back to the spring when a held pointer stops moving. */
+const DRAG_IDLE_MS = 120;
+const MAX_FRAME_DT_MS = 33;
+const FRAME_MS = 1000 / 60;
+const MAX_ANGULAR_VELOCITY = 32;
 const MAX_ROT_X = 85;
 const BREATH_PERIOD_MS = 1800;
 const BREATH_AMPLITUDE_PX = 3;
 const HOVER_TILT_X_DEG = 12;
 const HOVER_TILT_Y_DEG = 18;
+const HOVER_SCALE = 1.035;
 
 /** Returns the equivalent of `target` (mod 360) closest to `current`. */
 function nearestEquivalentAngle(current: number, target: number) {
@@ -70,13 +82,25 @@ export function MinecraftCube({
     pointerId: number;
     lastX: number;
     lastY: number;
+    lastMoveAt: number;
     draggedDistance: number;
+    dragging: boolean;
   } | null>(null);
-  const rotationRef = useRef({ x: REST_ROT_X, y: REST_ROT_Y });
-  const targetRef = useRef({ x: REST_ROT_X, y: REST_ROT_Y });
+  const motionRef = useRef({
+    rotX: REST_ROT_X,
+    rotY: REST_ROT_Y,
+    velX: 0,
+    velY: 0,
+    tiltX: 0,
+    tiltY: 0,
+    tiltVelX: 0,
+    tiltVelY: 0,
+    scale: 1,
+    scaleVel: 0,
+  });
   const hoverRef = useRef(false);
-  const hoverOffsetRef = useRef({ x: 0, y: 0 });
-  const lastInteractionRef = useRef(0);
+  const tiltTargetRef = useRef({ x: 0, y: 0 });
+  const lastFrameRef = useRef(0);
   const suppressClickRef = useRef(false);
 
   useEffect(() => {
@@ -84,8 +108,20 @@ export function MinecraftCube({
     if (!rotor) return;
 
     if (reducedMotion) {
-      rotationRef.current = { x: REST_ROT_X, y: REST_ROT_Y };
-      targetRef.current = { x: REST_ROT_X, y: REST_ROT_Y };
+      motionRef.current = {
+        rotX: REST_ROT_X,
+        rotY: REST_ROT_Y,
+        velX: 0,
+        velY: 0,
+        tiltX: 0,
+        tiltY: 0,
+        tiltVelX: 0,
+        tiltVelY: 0,
+        scale: 1,
+        scaleVel: 0,
+      };
+      hoverRef.current = false;
+      tiltTargetRef.current = { x: 0, y: 0 };
       rotor.style.transform = `rotateX(${REST_ROT_X}deg) rotateY(${REST_ROT_Y}deg)`;
       return;
     }
@@ -96,29 +132,72 @@ export function MinecraftCube({
       return;
     }
 
-    lastInteractionRef.current = 0;
+    lastFrameRef.current = 0;
     let rafId = 0;
 
     const tick = (now: number) => {
-      const rotation = rotationRef.current;
+      const motion = motionRef.current;
+      const pointer = pointerRef.current;
 
-      if (!pointerRef.current) {
-        const idle = now - lastInteractionRef.current >= IDLE_RETURN_MS;
-        if (idle) {
-          const restY = nearestEquivalentAngle(rotation.y, REST_ROT_Y);
-          const hover = hoverRef.current ? hoverOffsetRef.current : { x: 0, y: 0 };
-          targetRef.current.x = REST_ROT_X + hover.x;
-          targetRef.current.y = restY + hover.y;
+      if (pointer?.dragging && now - pointer.lastMoveAt >= DRAG_IDLE_MS) {
+        pointer.dragging = false;
+      }
+      const dragging = pointer?.dragging === true;
+
+      const previousFrame = lastFrameRef.current;
+      lastFrameRef.current = now;
+      const dt =
+        previousFrame === 0 ? FRAME_MS : clamp(now - previousFrame, 0, MAX_FRAME_DT_MS);
+      const step = dt / FRAME_MS;
+
+      if (step > 0) {
+        if (!dragging) {
+          const restY = nearestEquivalentAngle(motion.rotY, REST_ROT_Y);
+          motion.velX += (REST_ROT_X - motion.rotX) * ROTATION_STIFFNESS * step;
+          motion.velY += (restY - motion.rotY) * ROTATION_STIFFNESS * step;
+          const rotationDamping = Math.pow(ROTATION_DAMPING, step);
+          motion.velX *= rotationDamping;
+          motion.velY *= rotationDamping;
+          motion.rotX += motion.velX * step;
+          motion.rotY += motion.velY * step;
+
+          if (motion.rotX > MAX_ROT_X) {
+            motion.rotX = MAX_ROT_X;
+            motion.velX = 0;
+          } else if (motion.rotX < -MAX_ROT_X) {
+            motion.rotX = -MAX_ROT_X;
+            motion.velX = 0;
+          }
         }
 
-        rotation.x += (targetRef.current.x - rotation.x) * HOVER_LERP_DAMPING;
-        rotation.y += (targetRef.current.y - rotation.y) * HOVER_LERP_DAMPING;
+        const tiltTargetX = hoverRef.current && !dragging ? tiltTargetRef.current.x : 0;
+        const tiltTargetY = hoverRef.current && !dragging ? tiltTargetRef.current.y : 0;
+        const tiltDamping = Math.pow(TILT_DAMPING, step);
+        motion.tiltVelX =
+          (motion.tiltVelX + (tiltTargetX - motion.tiltX) * TILT_STIFFNESS * step) *
+          tiltDamping;
+        motion.tiltVelY =
+          (motion.tiltVelY + (tiltTargetY - motion.tiltY) * TILT_STIFFNESS * step) *
+          tiltDamping;
+        motion.tiltX += motion.tiltVelX * step;
+        motion.tiltY += motion.tiltVelY * step;
+
+        const scaleTarget = hoverRef.current && !dragging ? HOVER_SCALE : 1;
+        const scaleDamping = Math.pow(SCALE_DAMPING, step);
+        motion.scaleVel =
+          (motion.scaleVel + (scaleTarget - motion.scale) * SCALE_STIFFNESS * step) *
+          scaleDamping;
+        motion.scale += motion.scaleVel * step;
       }
 
-      const bob = Math.sin((now / BREATH_PERIOD_MS) * Math.PI * 2) * BREATH_AMPLITUDE_PX;
+      const bob = dragging
+        ? 0
+        : Math.sin((now / BREATH_PERIOD_MS) * Math.PI * 2) * BREATH_AMPLITUDE_PX;
       rotor.style.transform =
         `translate3d(0, ${bob.toFixed(2)}px, 0) ` +
-        `rotateX(${rotation.x.toFixed(2)}deg) rotateY(${rotation.y.toFixed(2)}deg)`;
+        `scale3d(${motion.scale.toFixed(4)}, ${motion.scale.toFixed(4)}, ${motion.scale.toFixed(4)}) ` +
+        `rotateX(${(motion.rotX + motion.tiltX).toFixed(2)}deg) ` +
+        `rotateY(${(motion.rotY + motion.tiltY).toFixed(2)}deg)`;
 
       rafId = requestAnimationFrame(tick);
     };
@@ -135,15 +214,18 @@ export function MinecraftCube({
 
     suppressClickRef.current = false;
     hoverRef.current = false;
-    hoverOffsetRef.current = { x: 0, y: 0 };
+    tiltTargetRef.current = { x: 0, y: 0 };
+    motionRef.current.velX = 0;
+    motionRef.current.velY = 0;
     event.currentTarget.setPointerCapture?.(event.pointerId);
     pointerRef.current = {
       pointerId: event.pointerId,
       lastX: event.clientX,
       lastY: event.clientY,
+      lastMoveAt: performance.now(),
       draggedDistance: 0,
+      dragging: true,
     };
-    targetRef.current = { ...rotationRef.current };
   };
 
   const handlePointerMove = (event: ReactPointerEvent<HTMLAnchorElement>) => {
@@ -151,17 +233,46 @@ export function MinecraftCube({
     if (pointer) {
       if (pointer.pointerId !== event.pointerId) return;
 
+      const now = performance.now();
       const dx = event.clientX - pointer.lastX;
       const dy = event.clientY - pointer.lastY;
+      if (dx === 0 && dy === 0) return;
+
       pointer.lastX = event.clientX;
       pointer.lastY = event.clientY;
       pointer.draggedDistance += Math.hypot(dx, dy);
+      pointer.dragging = true;
 
-      rotationRef.current = {
-        x: clamp(rotationRef.current.x - dy * DRAG_SENSITIVITY, -MAX_ROT_X, MAX_ROT_X),
-        y: rotationRef.current.y + dx * DRAG_SENSITIVITY,
-      };
-      targetRef.current = { ...rotationRef.current };
+      const elapsed = clamp(now - pointer.lastMoveAt, 4, 64);
+      pointer.lastMoveAt = now;
+
+      const motion = motionRef.current;
+      const scale = DRAG_SENSITIVITY * DRAG_RESISTANCE;
+      let deltaX = -dy * scale;
+      const deltaY = dx * scale;
+
+      // Add a little resistance when pushing past the vertical tilt limit.
+      const projectedX = motion.rotX + deltaX;
+      if (Math.abs(projectedX) > MAX_ROT_X) {
+        const overshoot = Math.abs(projectedX) - MAX_ROT_X;
+        deltaX -= Math.sign(deltaX) * overshoot * 0.75;
+      }
+
+      const frames = Math.max(elapsed / FRAME_MS, 0.25);
+      const instantVelX = clamp(deltaX / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
+      const instantVelY = clamp(deltaY / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
+      motion.velX = clamp(
+        motion.velX * 0.35 + instantVelX * 0.65,
+        -MAX_ANGULAR_VELOCITY,
+        MAX_ANGULAR_VELOCITY,
+      );
+      motion.velY = clamp(
+        motion.velY * 0.35 + instantVelY * 0.65,
+        -MAX_ANGULAR_VELOCITY,
+        MAX_ANGULAR_VELOCITY,
+      );
+      motion.rotX = clamp(motion.rotX + deltaX, -MAX_ROT_X, MAX_ROT_X);
+      motion.rotY += deltaY;
       return;
     }
 
@@ -173,7 +284,7 @@ export function MinecraftCube({
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
     const ny = (event.clientY - rect.top) / rect.height - 0.5;
     hoverRef.current = true;
-    hoverOffsetRef.current = {
+    tiltTargetRef.current = {
       x: -ny * HOVER_TILT_X_DEG,
       y: nx * HOVER_TILT_Y_DEG,
     };
@@ -187,8 +298,6 @@ export function MinecraftCube({
     if (event.currentTarget.hasPointerCapture?.(event.pointerId)) {
       event.currentTarget.releasePointerCapture(event.pointerId);
     }
-    lastInteractionRef.current = performance.now();
-    targetRef.current = { ...rotationRef.current };
     if (cancelled || pointer.draggedDistance >= DRAG_THRESHOLD_PX) {
       suppressClickRef.current = true;
     }
@@ -204,7 +313,7 @@ export function MinecraftCube({
 
   const handlePointerLeave = () => {
     hoverRef.current = false;
-    hoverOffsetRef.current = { x: 0, y: 0 };
+    tiltTargetRef.current = { x: 0, y: 0 };
   };
 
   return (
