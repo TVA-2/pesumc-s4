@@ -9,7 +9,8 @@ import type { SectionId } from "@/config/experience.config";
 import { ASSETS } from "@/assets";
 
 export const SERVER = {
-  ip: "pesumc.top",
+  /** Numeric server address (copied to clipboard). */
+  ip: "000.000.0.0",
   discordUrl: "https://discord.gg/BJuyDHBm52",
   modpackUrl:
     "https://github.com/PESU-Minecraft/S3_resourcepack/releases/download/v1.6/PESU.Minecraft.S3-modpack.zip",
@@ -89,7 +90,7 @@ export const JOIN = {
       detail: "Auth using xymic bot or manual verification",
     },
     { number: "2.5", title: "Download Modpack", detail: "Optional" },
-    { number: "3", title: "Add the Server", detail: "pesumc.top in Multiplayer menu" },
+    { number: "3", title: "Add the Server", detail: "000.000.0.0 in Multiplayer menu" },
     { number: "4", title: "Grab Your Code", detail: "A unique join code shows on your screen" },
     {
       number: "5",

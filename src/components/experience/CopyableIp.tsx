@@ -1,9 +1,9 @@
 /**
  * COPYABLE SERVER IP
  * ==================
- * The IP address as clickable text. Clicking the text itself copies it; there
- * is no separate copy button. Used inside "Who are we?" and by the persistent
- * IP on the right edge.
+ * The IP address as clickable text. Clicking the text itself copies only the
+ * numeric IP; there is no separate copy button. Used inside "Who are we?" and
+ * by the persistent IP on the right edge.
  */
 import { PERSISTENT_IP } from "@/config/experience.config";
 import { SERVER } from "@/content/site.content";
@@ -20,7 +20,7 @@ export function CopyableIp({ className }: { className?: string }) {
       onClick={() => void copy(SERVER.ip)}
       aria-label={`Copy server IP ${SERVER.ip}`}
     >
-      <span aria-live="polite">{copied ? "Copied" : SERVER.ip}</span>
+      <span aria-live="polite">{copied ? "Copied" : `IP ${SERVER.ip}`}</span>
     </button>
   );
 }
