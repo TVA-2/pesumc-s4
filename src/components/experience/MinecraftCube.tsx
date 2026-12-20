@@ -31,6 +31,8 @@ type Props = {
   caption?: string;
   sizePx?: number;
   className?: string;
+  /** Increment to trigger a one-off auto-rotation spin (scheduled by the parent). */
+  autoSpinSignal?: number;
 };
 
 const REST_ROT_X = -18;
@@ -58,6 +60,14 @@ const HOVER_TILT_Y_DEG = 18;
 /** Mouse movement this close to the cube also rotates it like a drag. */
 const PROXIMITY_PADDING_PX = 120;
 const HOVER_SCALE = 1.035;
+/** Idle auto-rotation: an accelerating spin chosen by the shared scheduler. */
+const AUTO_SPIN_ANGLES_DEG: readonly number[] = [120, 220];
+const AUTO_SPIN_ACCEL_MIN_DEG_PER_SEC2 = 600;
+const AUTO_SPIN_ACCEL_MAX_DEG_PER_SEC2 = 1400;
+const AUTO_SPIN_PEAK_SPEED_MIN_DEG_PER_SEC = 360;
+const AUTO_SPIN_PEAK_SPEED_MAX_DEG_PER_SEC = 720;
+/** Stronger damping while the spring settles from an auto Y-axis spin. */
+const AUTO_SPIN_SETTLE_DAMPING_Y = 0.8;
 
 type CubeMotion = {
   rotX: number;
@@ -70,6 +80,15 @@ type CubeMotion = {
   tiltVelY: number;
   scale: number;
   scaleVel: number;
+};
+
+type AutoSpin = {
+  axis: "x" | "y";
+  direction: 1 | -1;
+  remainingDeg: number;
+  velocityDegPerSec: number;
+  accelerationDegPerSec2: number;
+  peakSpeedDegPerSec: number;
 };
 
 function applyPointerRotation(motion: CubeMotion, dx: number, dy: number, elapsed: number) {
@@ -107,6 +126,16 @@ function nearestEquivalentAngle(current: number, target: number) {
   return current + delta;
 }
 
+/** Wraps `angle` by whole turns so it stays within 180deg of `center`. */
+function wrapAngleNear(angle: number, center: number) {
+  const delta = ((((angle - center + 180) % 360) + 360) % 360) - 180;
+  return center + delta;
+}
+
+function randomBetween(min: number, max: number) {
+  return min + Math.random() * (max - min);
+}
+
 function clamp(value: number, min: number, max: number) {
   return Math.min(max, Math.max(min, value));
 }
@@ -120,6 +149,7 @@ export function MinecraftCube({
   caption,
   sizePx,
   className,
+  autoSpinSignal = 0,
 }: Props) {
   const rotorRef = useRef<HTMLSpanElement>(null);
   const anchorRef = useRef<HTMLAnchorElement>(null);
@@ -153,6 +183,15 @@ export function MinecraftCube({
   const tiltTargetRef = useRef({ x: 0, y: 0 });
   const lastFrameRef = useRef(0);
   const suppressClickRef = useRef(false);
+  const pendingAutoSpinRef = useRef(false);
+  const lastAutoSpinSignalRef = useRef(autoSpinSignal);
+  const autoSpinRef = useRef<AutoSpin | null>(null);
+
+  useEffect(() => {
+    if (autoSpinSignal === lastAutoSpinSignalRef.current) return;
+    lastAutoSpinSignalRef.current = autoSpinSignal;
+    pendingAutoSpinRef.current = true;
+  }, [autoSpinSignal]);
 
   useEffect(() => {
     const rotor = rotorRef.current;
@@ -174,6 +213,8 @@ export function MinecraftCube({
       hoverRef.current = false;
       tiltTargetRef.current = { x: 0, y: 0 };
       proximityRef.current.active = false;
+      pendingAutoSpinRef.current = false;
+      autoSpinRef.current = null;
       rotor.style.transform = `rotateX(${REST_ROT_X}deg) rotateY(${REST_ROT_Y}deg)`;
       return;
     }
@@ -186,6 +227,7 @@ export function MinecraftCube({
 
     lastFrameRef.current = 0;
     proximityRef.current.active = false;
+    let yAutoSettle = false;
     let rafId = 0;
 
     const tick = (now: number) => {
@@ -201,6 +243,36 @@ export function MinecraftCube({
       }
       const dragging = pointer?.dragging === true || proximity.active;
 
+      if (dragging) {
+        autoSpinRef.current = null;
+        yAutoSettle = false;
+      }
+
+      if (pendingAutoSpinRef.current) {
+        pendingAutoSpinRef.current = false;
+        // Ignore a scheduled spin if the visitor is currently rotating the cube.
+        if (!dragging) {
+          autoSpinRef.current = {
+            axis: Math.random() < 0.5 ? "x" : "y",
+            direction: Math.random() < 0.5 ? -1 : 1,
+            remainingDeg:
+              AUTO_SPIN_ANGLES_DEG[Math.floor(Math.random() * AUTO_SPIN_ANGLES_DEG.length)] ?? 360,
+            velocityDegPerSec: 0,
+            accelerationDegPerSec2: randomBetween(
+              AUTO_SPIN_ACCEL_MIN_DEG_PER_SEC2,
+              AUTO_SPIN_ACCEL_MAX_DEG_PER_SEC2,
+            ),
+            peakSpeedDegPerSec: randomBetween(
+              AUTO_SPIN_PEAK_SPEED_MIN_DEG_PER_SEC,
+              AUTO_SPIN_PEAK_SPEED_MAX_DEG_PER_SEC,
+            ),
+          };
+          yAutoSettle = false;
+          motion.velX = 0;
+          motion.velY = 0;
+        }
+      }
+
       const previousFrame = lastFrameRef.current;
       lastFrameRef.current = now;
       const dt =
@@ -208,22 +280,76 @@ export function MinecraftCube({
       const step = dt / FRAME_MS;
 
       if (step > 0) {
-        if (!dragging) {
+        const spin = autoSpinRef.current;
+        if (!dragging && spin) {
+          const dtSeconds = dt / 1000;
+          spin.velocityDegPerSec = Math.min(
+            spin.peakSpeedDegPerSec,
+            spin.velocityDegPerSec + spin.accelerationDegPerSec2 * dtSeconds,
+          );
+          const spinDeg = Math.min(spin.remainingDeg, spin.velocityDegPerSec * dtSeconds);
+          const delta = spin.direction * spinDeg;
+          if (spin.axis === "x") {
+            motion.rotX += delta;
+          } else {
+            motion.rotY += delta;
+          }
+          spin.remainingDeg -= spinDeg;
+
+          // Let the other axis settle normally while this one turns.
+          const restX = nearestEquivalentAngle(motion.rotX, REST_ROT_X);
           const restY = nearestEquivalentAngle(motion.rotY, REST_ROT_Y);
-          motion.velX += (REST_ROT_X - motion.rotX) * ROTATION_STIFFNESS * step;
-          motion.velY += (restY - motion.rotY) * ROTATION_STIFFNESS * step;
           const rotationDamping = Math.pow(ROTATION_DAMPING, step);
+          if (spin.axis === "x") {
+            motion.velY += (restY - motion.rotY) * ROTATION_STIFFNESS * step;
+            motion.velY *= rotationDamping;
+            motion.rotY += motion.velY * step;
+          } else {
+            motion.velX += (restX - motion.rotX) * ROTATION_STIFFNESS * step;
+            motion.velX *= rotationDamping;
+            motion.rotX += motion.velX * step;
+          }
+
+          if (spin.remainingDeg <= 0.001) {
+            // Re-express the final angle as the closest whole-turn equivalent
+            // so it stays usable by the spring and pointer limits without a
+            // visual jump, then let the spring handle deceleration.
+            motion.rotX = wrapAngleNear(motion.rotX, REST_ROT_X);
+            motion.rotY = wrapAngleNear(motion.rotY, REST_ROT_Y);
+            const carry = Math.min(
+              MAX_ANGULAR_VELOCITY,
+              spin.velocityDegPerSec / 60,
+            );
+            if (spin.axis === "x") {
+              motion.velX = spin.direction * carry;
+            } else {
+              // Y auto-spins: let the spring settle from rest without carrying
+              // forward momentum that would cause an abrupt direction reversal.
+              motion.velY = 0;
+              yAutoSettle = true;
+            }
+            autoSpinRef.current = null;
+          }
+        } else if (!dragging) {
+          const restX = nearestEquivalentAngle(motion.rotX, REST_ROT_X);
+          const restY = nearestEquivalentAngle(motion.rotY, REST_ROT_Y);
+          motion.velX += (restX - motion.rotX) * ROTATION_STIFFNESS * step;
+          motion.velY += (restY - motion.rotY) * ROTATION_STIFFNESS * step;
+          const rotationDamping = Math.pow(
+            yAutoSettle ? AUTO_SPIN_SETTLE_DAMPING_Y : ROTATION_DAMPING,
+            step,
+          );
           motion.velX *= rotationDamping;
           motion.velY *= rotationDamping;
           motion.rotX += motion.velX * step;
           motion.rotY += motion.velY * step;
 
-          if (motion.rotX > MAX_ROT_X) {
-            motion.rotX = MAX_ROT_X;
-            motion.velX = 0;
-          } else if (motion.rotX < -MAX_ROT_X) {
-            motion.rotX = -MAX_ROT_X;
-            motion.velX = 0;
+          if (
+            yAutoSettle &&
+            Math.abs(restY - motion.rotY) < 0.5 &&
+            Math.abs(motion.velY) < 0.05
+          ) {
+            yAutoSettle = false;
           }
         }
 
@@ -318,6 +444,7 @@ export function MinecraftCube({
     hoverRef.current = false;
     tiltTargetRef.current = { x: 0, y: 0 };
     proximityRef.current.active = false;
+    autoSpinRef.current = null;
     motionRef.current.velX = 0;
     motionRef.current.velY = 0;
     event.currentTarget.setPointerCapture?.(event.pointerId);
