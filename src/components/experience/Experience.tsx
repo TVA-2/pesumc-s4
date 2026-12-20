@@ -95,6 +95,7 @@ export function Experience() {
         <CreatorsSection active={activeScene === "creators"} />
         <CommunitySection active={activeScene === "community"} />
         <div data-anim="jump-veil" className="jump-veil" aria-hidden="true" />
+        <ScrollIndicator />
       </main>
 
       {/* Height = (timeline length + 1) screens: one screen is always visible, the rest is scrolled through. */}
@@ -115,7 +116,6 @@ export function Experience() {
         reducedMotion={reducedMotion}
       />
       <PersistentServerIp visible={activeSection !== null} />
-      <ScrollIndicator />
 
       {loading ? (
         <div

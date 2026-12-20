@@ -486,7 +486,12 @@ a.fact-row__value:focus-visible {
   top: 50%;
   z-index: 55;
   transform: translateY(-50%);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+.scroll-rail:active {
+  cursor: grabbing;
 }
 .scroll-rail__dot {
   position: absolute;
@@ -494,6 +499,7 @@ a.fact-row__value:focus-visible {
   left: 0;
   border-radius: 50%;
   background: var(--indicator);
+  pointer-events: none;
 }
 
 /* ---------- Loader (colours copied from the current site) ---------- */
