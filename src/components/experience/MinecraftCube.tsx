@@ -55,7 +55,51 @@ const BREATH_PERIOD_MS = 1800;
 const BREATH_AMPLITUDE_PX = 3;
 const HOVER_TILT_X_DEG = 12;
 const HOVER_TILT_Y_DEG = 18;
+/** Mouse movement this close to the cube also rotates it like a drag. */
+const PROXIMITY_PADDING_PX = 120;
 const HOVER_SCALE = 1.035;
+
+type CubeMotion = {
+  rotX: number;
+  rotY: number;
+  velX: number;
+  velY: number;
+  tiltX: number;
+  tiltY: number;
+  tiltVelX: number;
+  tiltVelY: number;
+  scale: number;
+  scaleVel: number;
+};
+
+function applyPointerRotation(motion: CubeMotion, dx: number, dy: number, elapsed: number) {
+  const scale = DRAG_SENSITIVITY * DRAG_RESISTANCE;
+  let deltaX = -dy * scale;
+  const deltaY = dx * scale;
+
+  // Add a little resistance when pushing past the vertical tilt limit.
+  const projectedX = motion.rotX + deltaX;
+  if (Math.abs(projectedX) > MAX_ROT_X) {
+    const overshoot = Math.abs(projectedX) - MAX_ROT_X;
+    deltaX -= Math.sign(deltaX) * overshoot * 0.75;
+  }
+
+  const frames = Math.max(elapsed / FRAME_MS, 0.25);
+  const instantVelX = clamp(deltaX / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
+  const instantVelY = clamp(deltaY / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
+  motion.velX = clamp(
+    motion.velX * 0.35 + instantVelX * 0.65,
+    -MAX_ANGULAR_VELOCITY,
+    MAX_ANGULAR_VELOCITY,
+  );
+  motion.velY = clamp(
+    motion.velY * 0.35 + instantVelY * 0.65,
+    -MAX_ANGULAR_VELOCITY,
+    MAX_ANGULAR_VELOCITY,
+  );
+  motion.rotX = clamp(motion.rotX + deltaX, -MAX_ROT_X, MAX_ROT_X);
+  motion.rotY += deltaY;
+}
 
 /** Returns the equivalent of `target` (mod 360) closest to `current`. */
 function nearestEquivalentAngle(current: number, target: number) {
@@ -78,6 +122,7 @@ export function MinecraftCube({
   className,
 }: Props) {
   const rotorRef = useRef<HTMLSpanElement>(null);
+  const anchorRef = useRef<HTMLAnchorElement>(null);
   const pointerRef = useRef<{
     pointerId: number;
     lastX: number;
@@ -86,7 +131,13 @@ export function MinecraftCube({
     draggedDistance: number;
     dragging: boolean;
   } | null>(null);
-  const motionRef = useRef({
+  const proximityRef = useRef({
+    active: false,
+    lastX: 0,
+    lastY: 0,
+    lastMoveAt: 0,
+  });
+  const motionRef = useRef<CubeMotion>({
     rotX: REST_ROT_X,
     rotY: REST_ROT_Y,
     velX: 0,
@@ -122,6 +173,7 @@ export function MinecraftCube({
       };
       hoverRef.current = false;
       tiltTargetRef.current = { x: 0, y: 0 };
+      proximityRef.current.active = false;
       rotor.style.transform = `rotateX(${REST_ROT_X}deg) rotateY(${REST_ROT_Y}deg)`;
       return;
     }
@@ -133,16 +185,21 @@ export function MinecraftCube({
     }
 
     lastFrameRef.current = 0;
+    proximityRef.current.active = false;
     let rafId = 0;
 
     const tick = (now: number) => {
       const motion = motionRef.current;
       const pointer = pointerRef.current;
+      const proximity = proximityRef.current;
 
       if (pointer?.dragging && now - pointer.lastMoveAt >= DRAG_IDLE_MS) {
         pointer.dragging = false;
       }
-      const dragging = pointer?.dragging === true;
+      if (proximity.active && now - proximity.lastMoveAt >= DRAG_IDLE_MS) {
+        proximity.active = false;
+      }
+      const dragging = pointer?.dragging === true || proximity.active;
 
       const previousFrame = lastFrameRef.current;
       lastFrameRef.current = now;
@@ -202,8 +259,53 @@ export function MinecraftCube({
       rafId = requestAnimationFrame(tick);
     };
 
+    const handleWindowPointerMove = (event: PointerEvent) => {
+      if (event.pointerType !== "mouse" || pointerRef.current) return;
+      const anchor = anchorRef.current;
+      if (!anchor) return;
+
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+
+      const inside =
+        event.clientX >= rect.left - PROXIMITY_PADDING_PX &&
+        event.clientX <= rect.right + PROXIMITY_PADDING_PX &&
+        event.clientY >= rect.top - PROXIMITY_PADDING_PX &&
+        event.clientY <= rect.bottom + PROXIMITY_PADDING_PX;
+      const proximity = proximityRef.current;
+
+      if (!inside) {
+        proximity.active = false;
+        hoverRef.current = false;
+        tiltTargetRef.current = { x: 0, y: 0 };
+        return;
+      }
+
+      const now = performance.now();
+      hoverRef.current = true;
+      if (!proximity.active) {
+        proximity.active = true;
+        proximity.lastX = event.clientX;
+        proximity.lastY = event.clientY;
+        proximity.lastMoveAt = now;
+        return;
+      }
+
+      const dx = event.clientX - proximity.lastX;
+      const dy = event.clientY - proximity.lastY;
+      proximity.lastX = event.clientX;
+      proximity.lastY = event.clientY;
+      if (dx === 0 && dy === 0) return;
+
+      const elapsed = clamp(now - proximity.lastMoveAt, 4, 64);
+      proximity.lastMoveAt = now;
+      applyPointerRotation(motionRef.current, dx, dy, elapsed);
+    };
+
+    window.addEventListener("pointermove", handleWindowPointerMove);
     rafId = requestAnimationFrame(tick);
     return () => {
+      window.removeEventListener("pointermove", handleWindowPointerMove);
       if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(rafId);
     };
   }, [active, reducedMotion]);
@@ -215,6 +317,7 @@ export function MinecraftCube({
     suppressClickRef.current = false;
     hoverRef.current = false;
     tiltTargetRef.current = { x: 0, y: 0 };
+    proximityRef.current.active = false;
     motionRef.current.velX = 0;
     motionRef.current.velY = 0;
     event.currentTarget.setPointerCapture?.(event.pointerId);
@@ -245,40 +348,13 @@ export function MinecraftCube({
 
       const elapsed = clamp(now - pointer.lastMoveAt, 4, 64);
       pointer.lastMoveAt = now;
-
-      const motion = motionRef.current;
-      const scale = DRAG_SENSITIVITY * DRAG_RESISTANCE;
-      let deltaX = -dy * scale;
-      const deltaY = dx * scale;
-
-      // Add a little resistance when pushing past the vertical tilt limit.
-      const projectedX = motion.rotX + deltaX;
-      if (Math.abs(projectedX) > MAX_ROT_X) {
-        const overshoot = Math.abs(projectedX) - MAX_ROT_X;
-        deltaX -= Math.sign(deltaX) * overshoot * 0.75;
-      }
-
-      const frames = Math.max(elapsed / FRAME_MS, 0.25);
-      const instantVelX = clamp(deltaX / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
-      const instantVelY = clamp(deltaY / frames, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
-      motion.velX = clamp(
-        motion.velX * 0.35 + instantVelX * 0.65,
-        -MAX_ANGULAR_VELOCITY,
-        MAX_ANGULAR_VELOCITY,
-      );
-      motion.velY = clamp(
-        motion.velY * 0.35 + instantVelY * 0.65,
-        -MAX_ANGULAR_VELOCITY,
-        MAX_ANGULAR_VELOCITY,
-      );
-      motion.rotX = clamp(motion.rotX + deltaX, -MAX_ROT_X, MAX_ROT_X);
-      motion.rotY += deltaY;
+      applyPointerRotation(motionRef.current, dx, dy, elapsed);
       return;
     }
 
     if (reducedMotion || event.pointerType !== "mouse") return;
 
-    // Gentle tilt towards the cursor while hovering.
+    // Tilt towards the cursor while hovering.
     const rect = event.currentTarget.getBoundingClientRect();
     if (rect.width === 0 || rect.height === 0) return;
     const nx = (event.clientX - rect.left) / rect.width - 0.5;
@@ -318,6 +394,7 @@ export function MinecraftCube({
 
   return (
     <a
+      ref={anchorRef}
       href={href}
       target="_blank"
       rel="noopener noreferrer"
