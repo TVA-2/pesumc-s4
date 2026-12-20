@@ -169,7 +169,7 @@ export const WHO_LAYOUT = {
     actionsOffsetX: 0,
     actionsOffsetY: 0,
     cubesOffsetX: 0,
-    cubesOffsetY: 0,
+    cubesOffsetY: -90,
     cubeSizePx: 150,
     cubeGapPx: 32,
   },
