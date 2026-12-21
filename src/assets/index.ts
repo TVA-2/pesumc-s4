@@ -25,12 +25,21 @@ import creatorRef from "./creator-ref.webp.asset.json";
 import creatorWoduh from "./creator-woduh.webp.asset.json";
 import creatorGravity from "./creator-gravity.webp.asset.json";
 import creatorDarkSpacePirate from "./creator-darkspacepirate.webp.asset.json";
-import cubeFront from "./cube/front.svg";
-import cubeBack from "./cube/back.svg";
-import cubeLeft from "./cube/left.svg";
-import cubeRight from "./cube/right.svg";
-import cubeTop from "./cube/top.svg";
-import cubeBottom from "./cube/bottom.svg";
+import discordFront from "./cube/discord/front.png";
+import discordTop from "./cube/discord/top.png";
+import discordBottom from "./cube/discord/bottom.png";
+import youtubeFront from "./cube/youtube/front.svg";
+import youtubeBack from "./cube/youtube/back.svg";
+import youtubeLeft from "./cube/youtube/left.svg";
+import youtubeRight from "./cube/youtube/right.svg";
+import youtubeTop from "./cube/youtube/top.svg";
+import youtubeBottom from "./cube/youtube/bottom.svg";
+import instagramFront from "./cube/instagram/front.svg";
+import instagramBack from "./cube/instagram/back.svg";
+import instagramLeft from "./cube/instagram/left.svg";
+import instagramRight from "./cube/instagram/right.svg";
+import instagramTop from "./cube/instagram/top.svg";
+import instagramBottom from "./cube/instagram/bottom.svg";
 
 export const ASSETS = {
   /** Full-screen image behind the opening title. */
@@ -59,16 +68,34 @@ export const ASSETS = {
     darkSpacePirate: creatorDarkSpacePirate.url,
   },
   /**
-   * Six 64x64 placeholder faces for the community cubes. Replace any face by
-   * swapping the matching file under src/assets/cube/ (and updating its import
-   * above if you change the format, e.g. to PNG or WebP).
+   * Separate 64x64 placeholder face sets for the community cubes. Replace any
+   * face by swapping the matching file under `src/assets/cube/<network>/` (and
+   * updating its import above if you change the format, e.g. to PNG or WebP).
    */
   cube: {
-    front: cubeFront,
-    back: cubeBack,
-    left: cubeLeft,
-    right: cubeRight,
-    top: cubeTop,
-    bottom: cubeBottom,
+    discord: {
+      front: discordFront,
+      back: discordFront,
+      left: discordFront,
+      right: discordFront,
+      top: discordTop,
+      bottom: discordBottom,
+    },
+    youtube: {
+      front: youtubeFront,
+      back: youtubeBack,
+      left: youtubeLeft,
+      right: youtubeRight,
+      top: youtubeTop,
+      bottom: youtubeBottom,
+    },
+    instagram: {
+      front: instagramFront,
+      back: instagramBack,
+      left: instagramLeft,
+      right: instagramRight,
+      top: instagramTop,
+      bottom: instagramBottom,
+    },
   },
 } as const;
